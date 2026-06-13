@@ -127,6 +127,8 @@ use the directory containing `SKILL.md`.
 .
 ├── SKILL.md
 ├── AGENTS.md
+├── LICENSE
+├── NOTICE
 ├── adapters/
 │   ├── README.md
 │   ├── claude-code.md
@@ -155,9 +157,9 @@ use the directory containing `SKILL.md`.
 
 ## Template and License Note
 
-`assets/template.pptx` contains institutional visual chrome. Before publishing
-this repository publicly or reusing the template outside its original context,
-confirm that you have permission to redistribute those visual assets.
+This repository is distributed under the MIT License; see `LICENSE`.
 
-No open-source license is included yet. Add a license only after deciding what
-rights should apply to the code, documentation, and bundled PowerPoint template.
+`assets/template.pptx` contains institutional visual chrome and is included with
+permission for redistribution as part of this skill. Institutional names, logos,
+and visual identity elements remain the property of their respective owners. See
+`NOTICE` for the template-specific redistribution note.
