@@ -36,6 +36,28 @@ deck — then re-read its indices with `deckbuilder.py inspect`.
 
 This is the method, not a fallback or an enhancement.
 
+## Cross-agent path rule
+
+This skill is portable across Agent Skills-compatible tools because all
+supporting files live beside `SKILL.md`. Resolve every bundled path from the skill
+directory, not from the user's current project:
+
+- Claude Code: use `${CLAUDE_SKILL_DIR}` when writing commands.
+- Other skill-aware agents: locate the directory containing this `SKILL.md` and
+  treat it as `SKILL_DIR`.
+- Generic agents: ask the user for the checked-out skill directory if it is not
+  discoverable.
+
+Examples:
+
+```bash
+python "$SKILL_DIR/scripts/render_math_assets.py" formulas.json --output-dir math --font-size 14
+python "$SKILL_DIR/scripts/qa_render.py" deck.pptx
+```
+
+Keep generated PPTX files, rendered math assets, and QA output in the user's
+working project. Do not write build artifacts into the installed skill directory.
+
 ## Workflow
 
 1. **Use the bundled template** — `deckbuilder.bundled_template()`, with slide
@@ -55,23 +77,24 @@ This is the method, not a fallback or an enhancement.
    group-meeting slide language.
 
 3. **(Only for a user-supplied deck) inspect it:**
-   `python scripts/deckbuilder.py inspect <that.pptx>` maps every slide so you can
-   pick the cover, the 汇报内容 TOC, a clean skeleton content slide, and the
-   closing 谢谢 slide. Skip this for the bundled template — its roles are fixed
-   in `BUNDLED_INDICES`.
+   `python "$SKILL_DIR/scripts/deckbuilder.py" inspect <that.pptx>` maps every
+   slide so you can pick the cover, the 汇报内容 TOC, a clean skeleton content
+   slide, and the closing 谢谢 slide. Skip this for the bundled template — its
+   roles are fixed in `BUNDLED_INDICES`.
 
 4. **Render the math.** Collect every display equation and every inline symbol
    into one `formulas.json` and render it Times-style at the body text size:
-   `python scripts/render_math_assets.py formulas.json --output-dir math --font-size 14`
-   (`references/formulas.md`). Every symbol — in equations and inside explanatory
-   prose alike — is a LaTeX image; nothing mathematical is typed into a text box.
-   For symbols inside bullets, wrap LaTeX in `« »` in the (raw-string) bullet and
-   let `Builder.text()` float it — add `mathmark.collect_file("build.py")` to the
-   formula list before rendering so the fragments get rendered (`scripts/mathmark.py`,
-   `references/formulas.md`). Ids must be unique **ignoring case** (case-insensitive
-   filesystems). Inline images are placed against the deck's render font (Microsoft
-   YaHei) — `example_build.py` measures with it so symbols don't drift on
-   acronym-heavy lines.
+   `python "$SKILL_DIR/scripts/render_math_assets.py" formulas.json --output-dir math --font-size 14`
+   (`references/formulas.md`). Every symbol — in equations and inside
+   explanatory prose alike — is a LaTeX image; nothing mathematical is typed into
+   a text box. For symbols inside bullets, wrap LaTeX in `« »` in the
+   (raw-string) bullet and let `Builder.text()` float it — add
+   `mathmark.collect_file("build.py")` to the formula list before rendering so
+   the fragments get rendered (`scripts/mathmark.py`,
+   `references/formulas.md`). Ids must be unique **ignoring case**
+   (case-insensitive filesystems). Inline images are placed against the deck's
+   render font (Microsoft YaHei) — `example_build.py` measures with it so symbols
+   don't drift on acronym-heavy lines.
 
 5. **Build into a copy.** Write a build script following `scripts/example_build.py`
    and its `Builder` class. Duplicate the cover, the TOC, one skeleton per content
@@ -96,18 +119,19 @@ This is the method, not a fallback or an enhancement.
    into logical `slide1.xml...slideN.xml` order, updates `docProps/app.xml`, and
    clamps negative width/height extents such as `<a:ext cx="-47096" cy="-23570">`
    to zero. To repair a deck produced outside `TemplateDeck.save()`, run:
-   `python scripts/fix_shape_ids.py input.pptx output-powerpoint-clean.pptx`.
+   `python "$SKILL_DIR/scripts/fix_shape_ids.py" input.pptx output-powerpoint-clean.pptx`.
 
 7. **Match the layout density and left edge** using `references/local-style.md`
    — fill each content slide from the banner down to the bottom margin, and check
    that 14 pt paragraph text aligns with the 20 pt heading at the left. A sparse,
    half-empty slide or a stepped body indent is a failure mode.
 
-8. **QA.** `python scripts/qa_render.py <new-deck.pptx>` renders it to PDF and a
-   contact sheet. Run it on the reference deck too and compare page by page with
-   `references/qa-checklist.md`. Revise until they match. When Microsoft
-   PowerPoint is available, open the final PPTX there once; a clean deck must not
-   show the "PowerPoint found a problem with content" repair prompt.
+8. **QA.** `python "$SKILL_DIR/scripts/qa_render.py" <new-deck.pptx>` renders it
+   to PDF and a contact sheet. Run it on the reference deck too and compare page
+   by page with `references/qa-checklist.md`. Revise until they match. When
+   Microsoft PowerPoint is available, open the final PPTX there once; a clean
+   deck must not show the "PowerPoint found a problem with content" repair
+   prompt.
 
 ## Tables
 

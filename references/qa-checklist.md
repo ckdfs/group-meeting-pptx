@@ -4,7 +4,7 @@ Run this after building the deck.
 
 ## Render
 
-- `python scripts/qa_render.py <new-deck.pptx>` — produces a PDF, per-page
+- `python "$SKILL_DIR/scripts/qa_render.py" <new-deck.pptx>` — produces a PDF, per-page
   images, and a contact sheet.
 - Render the reference deck the same way once, and keep its contact sheet.
 - Inspect every page image, and compare the two contact sheets side by side.
@@ -94,7 +94,7 @@ content… repair", then blank slides). "It opens fine here" is not enough.
 **Always run the package cleaner.** Decks built through `TemplateDeck.save()`
 already do this automatically. For any deck made another way, run:
 
-    python scripts/fix_shape_ids.py deck.pptx deck-powerpoint-clean.pptx
+    python "$SKILL_DIR/scripts/fix_shape_ids.py" deck.pptx deck-powerpoint-clean.pptx
 
 The cleaner is metadata-only unless it finds a non-renderable negative extent;
 it should not reduce visible shape/image counts.

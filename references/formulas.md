@@ -25,8 +25,8 @@ match the deck's MathType look — LaTeX's default Computer Modern would stand o
 
 1. Collect every display equation and every inline symbol into one JSON list
    before building slides.
-2. Render at the body text size: 
-   `python scripts/render_math_assets.py formulas.json --output-dir math --font-size 14`.
+2. Render at the body text size:
+   `python "$SKILL_DIR/scripts/render_math_assets.py" formulas.json --output-dir math --font-size 14`.
    This writes one transparent 600 DPI PNG per entry plus `manifest.json`.
 3. Place each PNG **at its natural size** from the manifest (`width_px/dpi`,
    `height_px/dpi`). Rendered at 14 pt, the natural size matches the body text —
@@ -92,7 +92,8 @@ from the LaTeX (md5), so the markup is the single source of truth.
    and the rendered id no longer matches. 
 2. Before rendering, add every fragment to the formula list:
    `formulas += [{"id": i, "latex": l, "mode": "inline"} for i, l in
-   mathmark.collect_file("build.py").items()]`, then run `render_math_assets.py`.
+   mathmark.collect_file("build.py").items()]`, then run
+   `render_math_assets.py`.
 3. Keep `« »` **only inside bullet string literals** — never in code/comments, or
    the collector regex swallows a code span as a bogus fragment. Detect markup with
    `mathmark.DELIM.search()`, never a literal `"«"`.

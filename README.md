@@ -1,7 +1,7 @@
 # group-meeting-pptx
 
-A Codex skill for building formula-heavy research group meeting PowerPoint decks
-in a fixed institutional lab-update style.
+An Agent Skill for building formula-heavy research group meeting PowerPoint
+decks in a fixed institutional lab-update style.
 
 This repository is a complete skill directory. It includes the prompt
 instructions, a clean bundled PowerPoint template, reference notes, and helper
@@ -24,15 +24,58 @@ PowerPoint OOXML, and rendering decks for visual QA.
 
 ## Install
 
-Clone this repository into your Codex skills directory:
+Clone this repository into the skills directory for your agent:
 
 ```bash
-mkdir -p ~/.codex/skills
+# Claude Code
+git clone https://github.com/ckdfs/group-meeting-pptx.git ~/.claude/skills/group-meeting-pptx
+
+# Codex
 git clone https://github.com/ckdfs/group-meeting-pptx.git ~/.codex/skills/group-meeting-pptx
+
+# VS Code Copilot Agent Skills
+git clone https://github.com/ckdfs/group-meeting-pptx.git ~/.copilot/skills/group-meeting-pptx
+
+# Generic Agent Skills consumers
+git clone https://github.com/ckdfs/group-meeting-pptx.git ~/.agents/skills/group-meeting-pptx
 ```
 
-If your Codex setup uses a different skills root, clone the repository there
-instead. The directory name should remain `group-meeting-pptx`.
+Or clone once and install symlinks:
+
+```bash
+git clone https://github.com/ckdfs/group-meeting-pptx.git
+cd group-meeting-pptx
+./install.sh claude
+./install.sh codex
+./install.sh copilot
+./install.sh agents
+```
+
+For project-local installs:
+
+```bash
+./install.sh project-claude /path/to/project
+./install.sh project-agents /path/to/project
+```
+
+The directory name should remain `group-meeting-pptx`, matching the `name`
+frontmatter in `SKILL.md`.
+
+## Agent Compatibility
+
+This repository follows the Agent Skills layout: a directory with `SKILL.md`,
+supporting scripts, references, and assets. It is intended to work in:
+
+- Claude Code: install under `~/.claude/skills/` or `.claude/skills/`, then use
+  `/group-meeting-pptx`.
+- Codex: install under `~/.codex/skills/`, then mention `$group-meeting-pptx` or
+  ask naturally for a 组会汇报 / group meeting PPT.
+- VS Code Copilot Agent Skills: install under `~/.copilot/skills/`,
+  `.github/skills/`, or `.agents/skills/`.
+- Generic agents: point the agent at this repository and use
+  `adapters/generic-agent.md`.
+
+See `adapters/` for surface-specific notes.
 
 ## Dependencies
 
@@ -52,11 +95,17 @@ System tools used by optional build/QA steps:
 
 ## Usage
 
-In Codex, ask for the skill by name, for example:
+Ask for the skill by name, for example:
 
 ```text
 Use $group-meeting-pptx to build a research group meeting deck from my notes,
 figures, and formulas.
+```
+
+In Claude Code, invoke it as:
+
+```text
+/group-meeting-pptx
 ```
 
 The skill's default workflow is documented in `SKILL.md`. The shortest version:
@@ -68,15 +117,28 @@ The skill's default workflow is documented in `SKILL.md`. The shortest version:
 5. Let `TemplateDeck.save()` run the PPTX cleaner.
 6. Render and inspect the result with `scripts/qa_render.py`.
 
+When an agent runs bundled scripts, resolve paths from the installed skill
+directory. In Claude Code this can be `${CLAUDE_SKILL_DIR}`; for other agents,
+use the directory containing `SKILL.md`.
+
 ## Repository Layout
 
 ```text
 .
 ├── SKILL.md
+├── AGENTS.md
+├── adapters/
+│   ├── README.md
+│   ├── claude-code.md
+│   ├── codex.md
+│   ├── copilot-vscode.md
+│   └── generic-agent.md
 ├── agents/
 │   └── openai.yaml
 ├── assets/
 │   └── template.pptx
+├── install.sh
+├── requirements.txt
 ├── references/
 │   ├── formulas.md
 │   ├── local-style.md
@@ -99,4 +161,3 @@ confirm that you have permission to redistribute those visual assets.
 
 No open-source license is included yet. Add a license only after deciding what
 rights should apply to the code, documentation, and bundled PowerPoint template.
-

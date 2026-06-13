@@ -37,7 +37,17 @@ from PIL import Image, ImageChops
 from pptx.util import Inches
 from pptx.enum.text import PP_ALIGN, MSO_ANCHOR
 
-sys.path.insert(0, str(Path(__file__).parent))
+# If this example is copied into a user's project, point one of these variables
+# at the installed skill directory so imports still resolve to the bundled
+# helpers. Claude Code exposes CLAUDE_SKILL_DIR while a skill is running.
+_SKILL_DIR = (
+    os.environ.get("GROUP_MEETING_PPTX_SKILL_DIR")
+    or os.environ.get("CLAUDE_SKILL_DIR")
+)
+if _SKILL_DIR:
+    sys.path.insert(0, str(Path(_SKILL_DIR).expanduser().resolve() / "scripts"))
+else:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
 from deckbuilder import (TemplateDeck, fill_textframe, text_bottom_estimate,
                          clone_shape, add_table, place_in_cell,
                          bundled_template, BUNDLED_INDICES)
