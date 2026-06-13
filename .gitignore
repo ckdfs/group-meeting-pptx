@@ -1,0 +1,16 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Generated deck outputs and QA artifacts
+math/
+qa/
+*.pdf
+*.log
+*.aux
+*.dvi
+
