@@ -8,7 +8,7 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 
 from PIL import Image
-from pptx import Presentation
+from native_math import resolved_deck as Presentation, inspect_math
 from pptx.enum.text import PP_ALIGN
 from find_examples import EXAMPLES, load_library
 
@@ -71,6 +71,23 @@ def main():
             require(slide.has_notes_slide, "missing notes")
             require(any(s.has_chart if i < 4 else s.has_table for s in slide.shapes),
                     "missing editable chart/table")
+        from example_build import Builder, H, B
+        from deckbuilder import TemplateDeck, bundled_template
+        test_deck=TemplateDeck(bundled_template())
+        sample=Builder(test_deck)
+        sample.text([H("测量"), B(r"相位«\phi»，电压«V_d»。")])
+        tf=sample.tmpl.text_frame
+        require(tf.word_wrap and len(tf.paragraphs)==2 and tf.paragraphs[-1].text=="相位ϕ，电压Vd。","inline text split")
+        require('baseline="-25000"' in tf._txBody.xml,"lost subscript")
+        from native_math import cell_math, zone
+        from deckbuilder import add_table
+        table=add_table(sample.slide,[["term","value"],["A",""]],1,4,5,1)
+        cell_math(table,1,1,r"\partial y_1/\partial V_I")
+        require(len(zone(r"\begin{pmatrix}a&b\\c&d\end{pmatrix}",1400,True).findall(".//{*}mr"))==2,"matrix rows")
+        test_deck.keep_only_new()
+        test_deck.save(str(Path(tmp)/"inline.pptx"))
+        require(inspect_math(Path(tmp)/"inline.pptx")=={"inline":2,"cell":1},"inline OMML missing")
+        require(inspect_math(Path(tmp)/"demo.pptx")=={"display":4,"inline":1},"demo math")
         from check_layout import review
         require(not list(review(deck)), "demo layout warnings")
         from example_build import compact_columns

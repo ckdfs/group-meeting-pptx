@@ -75,7 +75,7 @@ is why the reference reads dense; do not loosen it.
   left edge. One line each.
 - **Content slide**: banner = section title; content box = a 20 pt bold heading,
   then optional 14 pt bold sub-headings and 14 pt body. One main technical point per
-  slide. Add figures, tables, and formula images as separate shapes.
+  slide. Add figures, tables, and display equations as separate shapes.
   The banner names the *workstream* and stays constant across every slide of that
   section; the content box's first line is *this slide's* own topic — a different,
   more specific phrase. Do not repeat the banner text as the heading. In the
@@ -99,7 +99,7 @@ the defaults above.
 
 - Keep them inside the content band: x roughly 0.4–9.6, y from about 1.8 down to
   7.2. Leave the banner area (y < 1.0) clear.
-- Figures and formula images are separate shapes. A figure is opaque and a
+- Figures and display equations are separate shapes. A figure is opaque and a
   formula overlaps whatever is behind it — place both clear of the content box's
   text, never on top of it.
 - **A text box's `.height` does not clip its text.** The text flows to its
@@ -115,12 +115,11 @@ the defaults above.
 - Size figures by height to preserve aspect ratio
   (`add_picture(path, left, top, height=Inches(h))`). A full-slide figure runs
   about 4.5–6.2 in tall; a side-by-side pair about 3 in.
-- Formula images: see `formulas.md` for inline/standalone/derivation heights;
-  place them as their own picture shapes, below or beside the text.
-- If text must come *after* a figure or formula, give it its own text box below
+- Follow `formulas.md`. Keep inline math inside its paragraph. Give standalone equations their own space.
+- If text must come *after* a figure or display equation, give it its own text box below
   that shape — the single content box cannot flow around a shape.
 - A dense slide can carry many shapes — the reference routinely has a dozen-plus
-  small formula images plus plots. Check legibility at presentation size.
+  small display equations plus plots. Check legibility at presentation size.
 
 ## What not to do
 

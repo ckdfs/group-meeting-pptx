@@ -15,3 +15,11 @@ The historical slide previews in assets/examples/pages and their searchable
 index are provided as layout and writing references. Names have been removed.
 Third-party figures, publication extracts, logos and trademarks retain their
 respective ownership. The illustrative demo uses synthetic readings.
+
+
+Office Math compiler
+scripts/omml/ includes the formula compiler, parser, profile, function vocabulary,
+AST, OMML emitter and run styling from PPT Master, copyright (c) 2025-2026 Hugo He.
+https://github.com/hugohe3/ppt-master/tree/080a7fcf280f63a08178b9d65b23eeb6c99526cf/skills/ppt-master/scripts
+MIT license reproduced in scripts/omml/LICENSE. The function vocabulary import
+was made package-relative. The PowerPoint integration is local to this skill.

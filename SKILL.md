@@ -32,31 +32,15 @@ description: Create or improve formula-heavy research group meeting PowerPoint d
    closing 谢谢 slide. Skip this for the bundled template — its roles are fixed
    in `BUNDLED_INDICES`.
 
-6. **Render the math.** Collect every display equation and every inline symbol
-   into one `formulas.json` and render it Times-style at the body text size:
-   `python scripts/render_math_assets.py formulas.json --output-dir math --font-size 14`
-   (`references/formulas.md`). Every symbol — in equations and inside explanatory
-   prose alike — is a LaTeX image; nothing mathematical is typed into a text box.
-   `render_math_assets.py` records exact pixel-level TeX baseline depths
-   (`baseline_depth_px`, `baseline_depth_in`) in `manifest.json` for every `inline`
-   entry. For symbols inside bullets, wrap LaTeX in `« »` in the (raw-string)
-   bullet and let `Builder.text()` float it — add `mathmark.collect_file("build.py")`
-   to the formula list before rendering so the fragments get rendered
-   (`scripts/mathmark.py`, `references/formulas.md`). Ids must be unique **ignoring
-   case** (case-insensitive filesystems). `example_build.py` splits inline prose
-   into separate `word_wrap=False` text boxes measured with Microsoft YaHei plus
-   CJK–Western boundary auto-spacing (`0.244 em`), and aligns each PNG's TeX
-   baseline to PowerPoint's Microsoft YaHei baseline (`0.922 em`).
+6. **优先保证可编辑性。** 先读 references/formulas.md。一个连续正文区使用一个可自动换行的文本框，标题、小标题、编号和正文分别用段落，段距控制位置。整段一次传入 Builder.text，禁止按视觉行调用 add_textbox、按公式切框、用空格占位或用组合伪装成整段。图表两侧、独立推导式上下和图内标注可按区域分框。
+   普通单位直接用文本。行内数学表达式用 «…» 标记，和正文放在同一个段落。独立推导式和表格中的公式同样优先写入原生 Office Math。保留已有可编辑公式。使用 TemplateDeck.save 完成转换。运行 python scripts/native_math.py 报告.pptx，与源公式逐项核对数量和位置。若降级为图片，列明页码、公式与原因。交付前运行 scripts/check_layout.py，抽查增删文字后自动换行、标点跟随及下方留白。自写脚本也必须通过。
 
 7. **Build into a copy.** Write a build script following `scripts/example_build.py`
    and its `Builder` class. Duplicate the cover, the TOC, one skeleton per content
    slide, and the closing. In the TOC, keep only 「汇报内容：」 at 20 pt bold; all
    numbered lines after it are 14 pt regular body text. Choose the layout from the evidence (`references/local-style.md`): editable
-   PowerPoint text for the heading, sub-headings, and symbol-free prose; centred
-   LaTeX images for display formulas; editable Chinese text with inline LaTeX
-   symbol images for symbol explanations (式中 lines); **native editable tables**
-   (`Builder.table` / `add_table`) for retained tables, with LaTeX images floated
-   into cells only where the cell holds a formula; cropped figures clamped inside
+   PowerPoint text for the heading, sub-headings, and prose including inline symbols; centred Office Math for display formulas; **native editable tables**
+   (`Builder.table` / `add_table`) for retained tables, with native math inside cell paragraphs; cropped figures clamped inside
    the slide. In every content text box, the 20 pt heading, 14 pt bold
    sub-headings, and 14 pt body paragraphs must start on the same visual left
    edge. Match the reference banner via `deckbuilder.style_banner()` (`left=3.080, top=0.000,
@@ -101,18 +85,13 @@ Fallback style in `add_table` (apply project-specific header fills when required
 - Build all ordinary cell content — Chinese, English, numerals — as native cell
   text. Never rasterize a text table into a picture.
 - Split wide tables by column group and repeat the identifying column.
-- **Only mathematical content inside a table is a LaTeX image.** Leave that cell's
-  text `""` and float the formula image over it with `place_in_cell` (pass
-  `formula_cells={(row, col): formula_id}` to `Builder.table`); the helper centres
-  it and shrinks it to fit. If a formula is too big for the cell, put a short
-  editable label like "见式(3)" in the cell and place the equation above or below
-  the table as a display image.
+- Use Builder.table(data, formula_cells={(row, col): formula_id}) with an empty source string for each formula cell. The exporter writes math directly into that cell. Move tall derivations outside the table.
 
 ## References
 
 - `references/workflow.md` — deck sequence and what each slide must say.
 - `references/local-style.md` — verified geometry, fonts, colors, slide types.
-- `references/formulas.md` — Times-style LaTeX formula policy and sizing.
+- `references/formulas.md` — native formulas, preview and editing checks.
 - `references/qa-checklist.md` — final visual and content checks.
 
 ## Assets and scripts
@@ -131,12 +110,12 @@ Fallback style in `add_table` (apply project-specific header fills when required
   `cell_rect`; and the `inspect` CLI.
 - `scripts/fix_shape_ids.py` — final PowerPoint compatibility cleaner. It runs
   automatically from `TemplateDeck.save()` and can also repair existing decks.
+- `scripts/native_math.py` — Office Math export and inspection.
 - `scripts/render_math_assets.py` — LaTeX formulas → transparent Times-style PNGs
   plus `baseline_depth_px` / `baseline_depth_in` in `manifest.json` for inline math.
 - `scripts/qa_render.py` — render a deck to PDF + contact sheet for QA.
 - `scripts/example_build.py` — the worked build script (Builder class) to adapt,
-  with `style_banner`, separate-box inline math, CJK–Western auto-spacing width
-  estimation, and PowerPoint baseline locks.
+  with `style_banner`, native paragraphs and inline typography.
 
 ## Defaults
 

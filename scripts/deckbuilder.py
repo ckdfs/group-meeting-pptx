@@ -166,6 +166,8 @@ class TemplateDeck:
         # stale slide rels, normalizes slide part order/docProps, clamps negative
         # extents, and drops orphaned parts — all at the zip level on the file just
         # written.
+        from native_math import finalize
+        finalize(target)
         import fix_shape_ids
         fix_shape_ids.fix(str(target), str(target))
         return target
@@ -469,8 +471,8 @@ def add_table(slide, data, left, top, width, height, *,
     """Add a NATIVE, editable PowerPoint table styled like the reference deck.
 
     Native means real table cells the user can click and edit — never an image
-    of a table or a cluster of lines. Use this for every data table; only
-    *formulas* inside a table become images (place them with `place_in_cell`).
+    of a table or a cluster of lines. Use this for every data table; use
+    native_math.cell_math for formula cells.
 
     `data` is a list of rows, each a list of cell strings (use "" for a cell you
     will fill with a formula image). The first row is treated as the header.
@@ -556,7 +558,7 @@ def place_in_cell(slide, table_gf, r, c, png_path, png_w_in, png_h_in, pad=0.04)
     """Centre a formula PNG inside table cell (r, c); shrink to fit if needed.
 
     The cell's own text should be left empty — a formula in a table is a floated
-    image over the cell, the same pattern as an inline symbol in prose.
+    image over the cell.
     """
     from pptx.util import Inches
     cx, cy, cw, ch = cell_rect(table_gf, r, c)

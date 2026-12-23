@@ -1,5 +1,7 @@
 # group-meeting-pptx
 
+连续正文按逻辑分段并自动换行。[行内变量和上下标](references/formulas.md)随句子一起编辑。独立推导式、行内数学表达式和单元格公式均支持原生 Office Math。编译器随包提供，保留 LaTeX 源和兼容预览。运行 `python scripts/native_math.py 报告.pptx` 可统计原生公式。
+
 新图采用[论文绘图规范](references/figures.md)，运行 `scripts/plot_style.py` 可生成样图。单图保持原比例居中。先判断是否需要查表，确需表格才按内容计算列宽。交付前运行 `python scripts/check_layout.py 报告.pptx`，逐页核查过宽图表和图片变形。
 
 用四份手工组会汇报学习如何讲实验、推导公式、比较器件和安排连续页面。整个仓库就是一个技能目录，模板、去名范例、检索脚本和可编辑示例均随包提供。生成时只需提供本次材料，无须另找历史 PPT 或安装其他技能。
@@ -39,10 +41,10 @@ python scripts/example_build.py --output demo.pptx
   redrawing the theme from scratch.
 - Keeps dense technical slides in the local group-meeting style: 4:3 layout,
   red title bar, formula-heavy content, native editable PowerPoint tables, and
-  LaTeX-rendered math images.
+  editable Office Math with compatibility previews.
 - Provides helper scripts for:
   - inspecting and duplicating template slides
-  - rendering formulas with Times-style LaTeX math
+  - compiling LaTeX into Office Math
   - placing inline math fragments in Chinese prose
   - repairing generated PPTX packages for Microsoft PowerPoint compatibility
   - rendering contact sheets for visual QA
@@ -137,7 +139,7 @@ The skill's default workflow is documented in `SKILL.md`. The shortest version:
 
 1. Start from `assets/template.pptx`.
 2. Select a sequence with `scripts/find_examples.py` and read `references/examples.md` and `references/workflow.md`.
-3. Render all formulas with `scripts/render_math_assets.py`.
+3. Render display previews with `scripts/render_math_assets.py`.
 4. Build the deck by adapting `scripts/example_build.py`.
 5. Let `TemplateDeck.save()` run the PPTX cleaner.
 6. Render and inspect the result with `scripts/qa_render.py`.

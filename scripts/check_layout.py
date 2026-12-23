@@ -1,11 +1,22 @@
 """Review slide geometry. Warnings require visual inspection."""
 import sys
-from pptx import Presentation
+from native_math import resolved_deck as Presentation
 from pptx.enum.shapes import MSO_SHAPE_TYPE as Kind
 
 def review(deck):
     for page, slide in enumerate(deck.slides, 1):
+        seen=[]
         for shape in slide.shapes:
+            if shape.has_text_frame and shape.text.strip() and shape.top>.13*deck.slide_height:
+                text=shape.text.strip()
+                if all(c in "，。；、,.;：！？" for c in text):
+                    yield page, "标点独占文本框，合并回正文"
+                if len(text)>8 and shape.width>.45*deck.slide_width and shape.text_frame.word_wrap is False:
+                    yield page, "宽文本框关闭换行，检查正文是否被拆开"
+                if len(shape.text_frame.paragraphs)==1 and shape.width>.55*deck.slide_width and shape.height<.06*deck.slide_height:
+                    if any(abs(shape.left-a.left)<.01*deck.slide_width and 0<abs(shape.top-a.top)<.055*deck.slide_height for a in seen):
+                        yield page, "连续同列单行框，检查是否应合并为段落"
+                    seen.append(shape)
             w = shape.width / deck.slide_width
             if shape.has_table:
                 n = len(shape.table.columns)

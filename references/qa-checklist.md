@@ -51,22 +51,9 @@ master — fix the build script, do not patch the output.
 
 ## Formulas
 
-- Every variable, symbol, and equation is a rendered LaTeX image — in display
-  equations and inside explanatory prose alike. No math is typed into a text
-  box; no hand-made subscripts.
-- Formula images are sharp after PDF export — not blurry or pixelated.
-- Formulas are placed at natural 14 pt size: an inline symbol ~0.15–0.25 in, a
-  one-line equation ~0.2–0.3 in, a two-line equation ~0.45–0.55 in. None reads
-  as an oversized banner.
-- Each inline symbol sits cleanly on the PowerPoint baseline (`tex_bl = pic_bottom -
-  baseline_depth_in` matches `box_top + 0.922 * size_in` within `±0.002 in`; in
-  `qa_render.py` LibreOffice PDFs, `LO_bl - tex_bl ≈ +0.015 in` confirms exact
-  PowerPoint alignment), and zero text/formula overlaps occur (`ovl=0` in
-  `pdfplumber`) with balanced left/right gaps even on acronym- or digit-heavy lines.
-- Symbol-explanation prose is editable PowerPoint text (separate `word_wrap=False`
-  run boxes before/after each formula); only the symbols in it are floated LaTeX images.
-- Every formula has an entry in `formulas.json` / `manifest.json` (and every `inline`
-  entry carries `baseline_depth_px` and `baseline_depth_in`).
+- 连续文字区在一个框里，按逻辑分段，启用自动换行。检查相邻同宽单行框、独立的标点框、夹在两个文字框之间的符号图。
+- 抽查含两个以上变量的句子。在副本中增删前半句，确认后半句、标点和下标能一起换行。独立图表不会自动避让，检查下方空间。
+- 逐一对照 TeX 源核查希腊字母、上下标、粗斜体、重音和单位。独立公式保持清晰，交代可编辑范围。
 
 ## Tables
 
@@ -74,8 +61,7 @@ master — fix the build script, do not patch the output.
   not a picture of a table and not text boxes plus drawn lines. Open the .pptx
   and click a cell to confirm, or check that `has_table` shapes exist.
 - Cell text (Chinese / English / numerals) is native cell text, not an image.
-- Only formulas inside cells are images, centred and fitted in the cell; that
-  cell's own text is empty.
+- Check native equations inside table cell paragraphs. Use native_math.resolved_deck to inspect both compatibility branches.
 - Table style matches the reference: thin grid, project header fill or no fills, 微软雅黑 12 pt, centred,
   bold header.
 

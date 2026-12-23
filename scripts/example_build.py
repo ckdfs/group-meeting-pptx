@@ -7,25 +7,13 @@ slide indices (from `deckbuilder.py inspect`), then write the slide content.
 
 For sequential content this example provides a y-cursor. Adapt to the figure:
   - heading / sub-heading / symbol-free prose -> editable PowerPoint text
-  - a display formula                         -> a centred LaTeX image
-  - a symbol explanation (式中 ...)            -> separate single-line text boxes
-                                                 plus floated LaTeX images whose
-                                                 TeX baselines match PowerPoint
+  - a display formula                         -> native Office Math with a LaTeX preview
+  - inline notation -> native formatted runs inside the same paragraph
   - a figure                                  -> white border cropped, clamped
                                                  so it never crosses the slide
 The red-bar banner title is placed flush with the red ribbon using the selected reference profile.
 
-Render formulas and symbol chunks first, at the body text size:
-    python render_math_assets.py formulas.json --output-dir math --font-size 14
-formulas.json holds the display formulas (mode "display") and every inline
-symbol chunk (mode "inline"); place each at its natural size and exact
-baseline_depth_in from manifest.json.
-
-Why separate single-line text boxes for inline math: PowerPoint cannot reflow an
-image inside a text run, and blank-space placeholders shrink disproportionately
-relative to CJK text in PowerPoint/WPS, colliding on the right. Splitting each
-line into contiguous word_wrap=False runs with CJK-Western boundary spacing and
-pixel-exact TeX baseline anchors keeps both sides balanced and baseline-locked.
+Render display equations separately. See references/formulas.md.
 """
 from __future__ import annotations
 
@@ -236,50 +224,48 @@ class Builder:
         )
 
     def text(self, items, gap: float = 0.07) -> None:
-        """Editable text block; paragraphs containing mathmark inline math delegate to explain()."""
-        run = []
-
-        def flush() -> None:
-            if not run:
-                return
-            box = self.tmpl if self._first else clone_shape(self.slide, self.tmpl)
-            self._first = False
-            box.left, box.top, box.width = Inches(CONTENT_L), Inches(self.y), Inches(CONTENT_W)
-            box.text_frame.word_wrap = True
-            box.text_frame.auto_size = MSO_AUTO_SIZE.NONE
-            fill_textframe(box.text_frame, list(run))
-            self.y = text_bottom_estimate(box) + gap
-            run.clear()
-
-        for it in items:
-            if mathmark.DELIM.search(it.get("text", "")):
-                flush()
-                self.mb(
-                    it["text"],
-                    gap=gap,
-                    size=float(it.get("size", 14.0)),
-                    bold=bool(it.get("bold", False)),
-                    color=it.get("color"),
-                )
-            else:
-                run.append(it)
-        flush()
+        from editable import rich_paragraph
+        items=list(items)
+        if not items: return
+        box=self.tmpl if self._first else clone_shape(self.slide,self.tmpl)
+        self._first=False
+        box.left,box.top,box.width=Inches(CONTENT_L),Inches(self.y),Inches(CONTENT_W)
+        tf=box.text_frame
+        tf.word_wrap=True
+        tf.auto_size=MSO_AUTO_SIZE.NONE
+        fill_textframe(tf,items)
+        for para,item in zip(tf.paragraphs,items):
+            text=item.get("text","")
+            if "«" in text or "»" in text:
+                rich_paragraph(para,text)
+        from native_math import estimate_inline_formula_vertical_extent
+        extra=0
+        for item in items:
+            heights=[estimate_inline_formula_vertical_extent(tex).height_em
+                     for tex in mathmark.DELIM.findall(item.get("text",""))]
+            extra+=max(0,max(heights,default=0)-1.45)*item.get("size",14)/72
+        bottom=text_bottom_estimate(box)+extra
+        box.height=Inches(max(.25,bottom-self.y))
+        self.y=bottom+gap
 
     def mb(self, s: str, gap: float = 0.07, lead: float = 0.0, size: float = 14.0, bold: bool = False, color: str | None = None) -> None:
         """Body or sub-heading paragraph carrying mathmark inline math fragments."""
-        self.explain(mathmark.parse(s), gap=gap, lead=lead, size=size, bold=bold, color=color)
+        self.y += lead
+        self.text([dict(text=s,size=size,bold=bold,color=color)],gap=gap)
 
     def formula(self, eq_id: str, gap: float = 0.13, lead: float = 0.09) -> None:
-        """Centred display-formula image at its natural size."""
+        """Native equation with a centred preview for legacy readers."""
         w, h = self._nat(eq_id)
         self.y += lead
-        self.slide.shapes.add_picture(
+        from native_math import display
+        preview=self.slide.shapes.add_picture(
             str(self.math_dir / f"{eq_id}.png"),
             Inches((10.0 - w) / 2),
             Inches(self.y),
             width=Inches(w),
             height=Inches(h),
         )
+        display(preview,self._man()[eq_id]["latex"])
         self.y += h + gap
 
     def explain(
@@ -291,172 +277,9 @@ class Builder:
         bold: bool = False,
         color: str | None = None,
     ) -> None:
-        """Render inline-math prose with separate single-line text boxes and TeX baseline locks.
-
-        segments: list of ('t', text) or ('m', formula_id).
-        """
-        self.y += lead
-        man = self._man()
-        eff_w = CONTENT_W - 0.12
-        line_h = (size * 1.54) / 72.0
-        punct_close = set("，。、；：）)]}!！?？")
-        punct_open = set("（([{")
-
-        # Strip ASCII spaces immediately adjacent to formulas while keeping paragraph indentation
-        cleaned: list[tuple[str, str]] = []
-        for idx, (kind, val) in enumerate(segments):
-            if kind == "t":
-                if idx > 0 and segments[idx - 1][0] == "m":
-                    val = val.lstrip(" ")
-                if idx + 1 < len(segments) and segments[idx + 1][0] == "m":
-                    val = val.rstrip(" ")
-                if val:
-                    cleaned.append((kind, val))
-            else:
-                cleaned.append((kind, val))
-
-        def _est_atoms_width(raw_atoms: list[tuple[str, str]]) -> float:
-            total = 0.0
-            run_buf = ""
-            for ak, av in raw_atoms:
-                if ak == "t":
-                    run_buf += av
-                else:
-                    if run_buf:
-                        total += measure_rendered_in(run_buf, size, bold)
-                        run_buf = ""
-                    fw_m, _ = self._nat(av)
-                    total += fw_m + 0.072
-            if run_buf:
-                total += measure_rendered_in(run_buf, size, bold)
-            return total
-
-        wrapped: list[list[tuple[str, str]]] = [[]]
-        for kind, val in cleaned:
-            if kind == "t":
-                for tok in re.findall(r"[A-Za-z0-9_.+\-°%/]+|.", val):
-                    if wrapped[-1] and tok not in punct_close and _est_atoms_width(wrapped[-1] + [("t", tok)]) > eff_w:
-                        wrapped.append([])
-                        tok = tok.lstrip(" ")
-                        if not tok:
-                            continue
-                    wrapped[-1].append(("t", tok))
-            else:
-                if wrapped[-1] and _est_atoms_width(wrapped[-1] + [("m", val)]) > eff_w:
-                    carry_open = None
-                    if wrapped[-1][-1][0] == "t" and wrapped[-1][-1][1] in punct_open:
-                        carry_open = wrapped[-1].pop()
-                    wrapped.append([])
-                    if carry_open is not None:
-                        wrapped[-1].append(carry_open)
-                wrapped[-1].append(("m", val))
-
-        lines_atoms: list[list[tuple[str, str]]] = []
-        for li, raw_line in enumerate(wrapped):
-            merged: list[tuple[str, str]] = []
-            for kind, val in raw_line:
-                if kind == "t" and merged and merged[-1][0] == "t":
-                    merged[-1] = ("t", merged[-1][1] + val)
-                else:
-                    merged.append((kind, val))
-            if li > 0 and merged and merged[0][0] == "t":
-                trimmed = merged[0][1].lstrip(" ")
-                if trimmed:
-                    merged[0] = ("t", trimmed)
-                else:
-                    merged.pop(0)
-            if merged:
-                lines_atoms.append(merged)
-
-        def spawn_run_box(rx: float, ry: float, rw: float, text_str: str) -> None:
-            if self._first:
-                self._first = False
-                box = self.tmpl
-            else:
-                box = clone_shape(self.slide, self.tmpl)
-            box.left = Inches(rx)
-            box.top = Inches(ry)
-            box.width = Inches(max(rw + 0.45, 0.55))
-            box.height = Inches(line_h)
-            tf = box.text_frame
-            clear_lst_style(tf)
-            item = {"text": text_str, "size": size, "bold": bold}
-            if color:
-                item["color"] = color
-            fill_textframe(tf, [item])
-            tf.word_wrap = False
-            tf.auto_size = MSO_AUTO_SIZE.NONE
-            tf.margin_left = 0
-            tf.margin_right = 0
-            tf.margin_top = 0
-            tf.margin_bottom = 0
-            tf.vertical_anchor = MSO_ANCHOR.TOP
-            for para in tf.paragraphs:
-                para.line_spacing = 1.0
-                para.space_before = Pt(0)
-                para.space_after = Pt(0)
-                bind_yahei(para, size)
-
-        for li, atoms in enumerate(lines_atoms):
-            ly = self.y + li * line_h
-            cur_x = CONTENT_L
-            for ai, (kind, val) in enumerate(atoms):
-                if kind == "t":
-                    rw = measure_rendered_in(val, size, bold)
-                    spawn_run_box(cur_x, ly, rw, val)
-                    cur_x += rw
-                else:
-                    fw, fh = self._nat(val)
-                    rec = man[val]
-                    if "baseline_depth_in" not in rec:
-                        raise KeyError(
-                            f"Formula '{val}' missing 'baseline_depth_in' in manifest.json; "
-                            f"re-run render_math_assets.py to measure TeX pixel baseline depths."
-                        )
-                    ink_dp_in = float(rec["baseline_depth_in"])
-                    prev_ch = atoms[ai - 1][1][-1] if (ai > 0 and atoms[ai - 1][0] == "t" and atoms[ai - 1][1]) else ""
-                    next_ch = atoms[ai + 1][1][0] if (ai + 1 < len(atoms) and atoms[ai + 1][0] == "t" and atoms[ai + 1][1]) else ""
-
-                    if ai == 0:
-                        lpad = 0.0
-                    elif prev_ch in punct_open:
-                        lpad = 0.020
-                    elif prev_ch in punct_close:
-                        lpad = 0.008
-                    else:
-                        lpad = 0.036
-
-                    if not next_ch:
-                        rpad = 0.0
-                    elif next_ch in punct_open:
-                        rpad = 0.004
-                    elif next_ch in punct_close:
-                        rpad = 0.012
-                    else:
-                        rpad = 0.036
-
-                    gx = cur_x + lpad
-                    baseline_y = ly + (size / 72.0) * PPT_YAHEI_BASELINE_EM
-                    gy = max(self.y - 0.04, baseline_y + ink_dp_in - fh)
-                    self.slide.shapes.add_picture(
-                        str(self.math_dir / f"{val}.png"),
-                        Inches(gx),
-                        Inches(gy),
-                        width=Inches(fw),
-                        height=Inches(fh),
-                    )
-                    cur_x = gx + fw + rpad
-
-        if self._first:
-            self._first = False
-            self.tmpl.left = Inches(0.0)
-            self.tmpl.top = Inches(0.0)
-            self.tmpl.width = Inches(0.05)
-            self.tmpl.height = Inches(0.05)
-            clear_lst_style(self.tmpl.text_frame)
-            fill_textframe(self.tmpl.text_frame, [{"text": "", "size": size, "bold": bold}])
-
-        self.y += len(lines_atoms) * line_h + gap
+        """Legacy segment input, one native paragraph."""
+        text="".join(value if kind=="t" else "«"+self._man()[value]["latex"]+"»" for kind,value in segments)
+        self.mb(text,gap,lead,size,bold,color)
 
     def figure(self, img: str | Path, width: float = 6.2, gap: float = 0.1, lead: float = 0.06, *, wide: bool = False) -> None:
         """A figure: white border cropped, clamped so it never crosses BOTTOM."""
@@ -532,7 +355,8 @@ class Builder:
         )
         for (r, c), fid in (formula_cells or {}).items():
             w, h = self._nat(fid)
-            place_in_cell(self.slide, gf, r, c, self.math_dir / f"{fid}.png", w, h)
+            from native_math import cell_math
+            cell_math(gf,r,c,self._man()[fid]["latex"],12)
         self.y += row_height * len(data) + gap
 
 
@@ -610,7 +434,7 @@ def main() -> None:
     p.text([H("ADC 幅值波动排查"), B("保持输入信号和采样率不变，改用外部基准源后再采集 10 次。采集板读数的变化范围缩小到原来的五分之一。两次测试均未测量基准源噪声。")])
     plot(p, [("外部基准源", external), ("原基准源", adc)])
     p = page()
-    p.text([H("ADC 幅值波动排查"), B("分别取每组 10 次读数的最大值和最小值，计算极差。")])
+    p.text([H("ADC 幅值波动排查"), B("分别取每组 10 次读数的最大值和最小值，计算极差«R»。")])
     p.formula("range")
     p.table([["测量对象", "最小值（mV）", "最大值（mV）", "极差（mV）"]] +
             [[label, str(min(a)), str(max(a)), str(max(a)-min(a))]
