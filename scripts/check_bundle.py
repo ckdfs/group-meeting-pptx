@@ -71,6 +71,11 @@ def main():
             require(slide.has_notes_slide, "missing notes")
             require(any(s.has_chart if i < 4 else s.has_table for s in slide.shapes),
                     "missing editable chart/table")
+        from check_layout import review
+        require(not list(review(deck)), "demo layout warnings")
+        from example_build import compact_columns
+        widths = compact_columns([["频率", "电压", "误差"], ["1", "0.003", "1"]])
+        require(sum(widths)<5 and widths[1]>widths[0], "short table stretched")
     print(f"OK: {len(pages)} pages, {len(groups)} groups, demo rebuilt and verified.")
 
 

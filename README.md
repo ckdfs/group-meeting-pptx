@@ -1,5 +1,7 @@
 # group-meeting-pptx
 
+新图采用[论文绘图规范](references/figures.md)，运行 `scripts/plot_style.py` 可生成样图。单图保持原比例居中。先判断是否需要查表，确需表格才按内容计算列宽。交付前运行 `python scripts/check_layout.py 报告.pptx`，逐页核查过宽图表和图片变形。
+
 用四份手工组会汇报学习如何讲实验、推导公式、比较器件和安排连续页面。整个仓库就是一个技能目录，模板、去名范例、检索脚本和可编辑示例均随包提供。生成时只需提供本次材料，无须另找历史 PPT 或安装其他技能。
 
 **[下载完整技能 ZIP](https://github.com/ckdfs/group-meeting-pptx/releases/latest/download/group-meeting-pptx.zip)** · [示例 PPTX](assets/examples/demo.pptx) · [选页说明](references/examples.md)

@@ -1,5 +1,7 @@
 # Local Style
 
+新图采用[论文绘图规范](figures.md)，运行 `scripts/plot_style.py` 可生成样图。单图保持原比例居中。先判断是否需要查表，确需表格才按内容计算列宽。交付前运行 `python scripts/check_layout.py 报告.pptx`，逐页核查过宽图表和图片变形。
+
 These are the verified facts of the user's group-meeting deck, measured from the
 real file. Use them to fill content at the right density and to place figures and
 formulas. You do **not** set the chrome (logo, red bar, ticks, theme, fonts) —

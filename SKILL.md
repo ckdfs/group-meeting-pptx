@@ -55,7 +55,7 @@ description: Create or improve formula-heavy research group meeting PowerPoint d
    PowerPoint text for the heading, sub-headings, and symbol-free prose; centred
    LaTeX images for display formulas; editable Chinese text with inline LaTeX
    symbol images for symbol explanations (式中 lines); **native editable tables**
-   (`Builder.table` / `add_table`) for all tabular data, with LaTeX images floated
+   (`Builder.table` / `add_table`) for retained tables, with LaTeX images floated
    into cells only where the cell holds a formula; cropped figures clamped inside
    the slide. In every content text box, the 20 pt heading, 14 pt bold
    sub-headings, and 14 pt body paragraphs must start on the same visual left
@@ -80,15 +80,19 @@ description: Create or improve formula-heavy research group meeting PowerPoint d
    使用内置库时直接打开命中的页面图，无需原始 PPTX。检查大纲要求是否真的体现在对应图文位置，尤其是图中标记。修订后重新渲染。
    用 Microsoft PowerPoint 验证打开、页数与备注，无法验证时如实说明。
 
-## Tables
+## 新图与表格
 
-保留原始数据表和明确要求的表。需要跨条件查精确数值时可另制表。曲线已经表达变化趋势时，优先标出关键点。只有需要同时查数值和读趋势时才并用图表。版式细节服从项目和指定参考稿。
+制图前读 references/figures.md。所有新绘图按论文风格制作。用 scripts/plot_style.py 的 apply_thesis_style() 初始化画布，按 PALETTE 配色，中文宋体、英文和数字 Times New Roman，使用 save_plot 导出。原生图表和示意图同样执行。单图按原比例居中，默认宽 6.2 英寸，禁止按正文全宽反推图形比例。交付前运行 python scripts/check_layout.py 报告.pptx 并复查提示。
+
+默认不新增表格。大纲中的数据列表只提供数据。先考虑图中直接标值、公式下分两行列出特例或用短句交代实验条件。少列短表按内容居中，三列数值表参考 3.7–5.0 英寸。优先调用 Builder.table(data) 自动计算列宽。
+
+保留明确要求展示的表和完整转换任务中的原表。需要跨条件查精确数值时可另制表。曲线已经表达变化趋势时，优先标出关键点。只有需要同时查数值和读趋势时才并用图表。版式细节服从项目和指定参考稿。
 
 **Always a native, editable PowerPoint table — never an image of a table or a
 cluster of drawn lines.** A table that comes out as a picture (or as positioned
 text boxes plus line shapes) cannot be edited and is the failure mode to avoid.
 `deckbuilder.add_table` (or `Builder.table` in `example_build.py`) builds a real
-table; use it for every data table.
+table; use it for every retained table.
 
 Fallback style in `add_table` (apply project-specific header fills when required):
 
@@ -96,7 +100,7 @@ Fallback style in `add_table` (apply project-specific header fills when required
   vertical anchor, bold header row. Keep the table inside the content band.
 - Build all ordinary cell content — Chinese, English, numerals — as native cell
   text. Never rasterize a text table into a picture.
-- Prefer more rows on one slide over turning a table into prose. Split wide tables by column group and repeat the identifying column.
+- Split wide tables by column group and repeat the identifying column.
 - **Only mathematical content inside a table is a LaTeX image.** Leave that cell's
   text `""` and float the formula image over it with `place_in_cell` (pass
   `formula_cells={(row, col): formula_id}` to `Builder.table`); the helper centres

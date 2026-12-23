@@ -159,6 +159,17 @@ def measure_rendered_in(text: str, size_pt: float, bold: bool = False) -> float:
     return base + boundaries * (0.244 * size_pt / 72.0)
 
 
+def compact_columns(data, size=12, formula_widths=None):
+    """Natural column widths in inches. Include cell margins and inline formula widths."""
+    if not data or not data[0] or any(len(row)!=len(data[0]) for row in data):
+        raise ValueError("Expected a non-empty rectangular table")
+    formula_widths = formula_widths or {}
+    return [round(max(.62, .29 + max(
+        max(formula_widths.get((i,j),0), max(measure_rendered_in(line,size,i==0)
+            for line in str(row[j]).split("\n"))) for i,row in enumerate(data))), 3)
+        for j in range(len(data[0]))]
+
+
 def load_manifest(math_dir: Path = MATH) -> dict[str, dict]:
     """Load manifest.json keyed by formula id."""
     data = json.loads((math_dir / "manifest.json").read_text(encoding="utf-8"))
@@ -447,17 +458,19 @@ class Builder:
 
         self.y += len(lines_atoms) * line_h + gap
 
-    def figure(self, img: str | Path, width: float, gap: float = 0.1, lead: float = 0.06) -> None:
+    def figure(self, img: str | Path, width: float = 6.2, gap: float = 0.1, lead: float = 0.06, *, wide: bool = False) -> None:
         """A figure: white border cropped, clamped so it never crosses BOTTOM."""
         cropped = crop_white(img)
         self.y += lead
         wpx, hpx = Image.open(cropped).size
         ar = wpx / hpx
-        w = min(width, 9.5)
+        w = min(width, 9.2 if wide else 6.6)
         h = w / ar
         if self.y + h > BOTTOM:
             h = BOTTOM - self.y
             w = h * ar
+        if h <= 0:
+            raise ValueError("No space left for figure")
         self.slide.shapes.add_picture(
             cropped,
             Inches((10.0 - w) / 2),
@@ -474,10 +487,12 @@ class Builder:
         ars = [(lambda s: s[0] / s[1])(Image.open(p).size) for p in paths]
         if self.y + height > BOTTOM:
             height = BOTTOM - self.y
+        if height <= 0:
+            raise ValueError("No space left for figures")
         ws = [height * ar for ar in ars]
         total = sum(ws) + inner
         if total > 9.4:
-            s = 9.4 / total
+            s = (9.4 - inner) / sum(ws)
             height *= s
             ws = [w * s for w in ws]
             total = sum(ws) + inner
@@ -493,10 +508,17 @@ class Builder:
             x += w + inner
         self.y += height + gap
 
-    def table(self, data, *, col_widths, row_height: float = 0.45, width: float | None = None,
+    def table(self, data, *, col_widths=None, row_height: float = 0.45, width: float | None = None,
               formula_cells=None, gap: float = 0.12, lead: float = 0.08) -> None:
         """Native editable table (first row = header); leave formula_cells blank in `data`."""
-        width = width or sum(col_widths)
+        if col_widths is None:
+            col_widths = compact_columns(data, formula_widths={
+                cell: self._nat(fid)[0] for cell,fid in (formula_cells or {}).items()})
+        if width is not None and abs(width - sum(col_widths)) > 0.01:
+            raise ValueError("Table width must match column widths. Omit width to centre automatically.")
+        width = sum(col_widths)
+        if width > 9.2 or self.y+lead+row_height*len(data)>BOTTOM:
+            raise ValueError("Table exceeds slide body. Split or edit the table.")
         self.y += lead
         gf = add_table(
             self.slide,
@@ -555,21 +577,30 @@ def main() -> None:
         for label, readings in series:
             data.add_series(label, readings)
         chart = p.slide.shapes.add_chart(
-            XL_CHART_TYPE.LINE_MARKERS, Inches(.55), Inches(2.75),
-            Inches(8.95), Inches(4.35), data).chart
+            XL_CHART_TYPE.LINE_MARKERS, Inches(1.80), Inches(2.85),
+            Inches(6.40), Inches(3.83), data).chart
         chart.has_legend = True
         chart.legend.position = XL_LEGEND_POSITION.TOP
         chart.legend.include_in_layout = False
-        chart.font.size = Pt(13)
+        chart.font.size = Pt(12)
+        chart.font.name = "Times New Roman"
         chart.value_axis.minimum_scale = 950
         chart.value_axis.maximum_scale = 1050
         chart.value_axis.major_unit = 20
         chart.value_axis.has_title = chart.category_axis.has_title = True
         chart.value_axis.axis_title.text_frame.text = "基波幅值（mV）"
         chart.category_axis.axis_title.text_frame.text = "采集序号"
-        for line, rgb in zip(chart.series, ("23639B", "C55329")):
+        for axis in (chart.value_axis,chart.category_axis):
+            axis.tick_labels.font.name = "Times New Roman"
+            axis.axis_title.text_frame.paragraphs[0].font.name = "SimSun"
+            axis.axis_title.text_frame.paragraphs[0].font.size = Pt(12)
+        chart.legend.font.name = "SimSun"
+        for line, rgb in zip(chart.series, ("0F4D92", "1F6F5B")):
             line.format.line.color.rgb = RGBColor.from_string(rgb)
-            line.format.line.width = Pt(1.6)
+            line.format.line.width = Pt(1.4)
+            line.marker.format.fill.solid()
+            line.marker.format.fill.fore_color.rgb = RGBColor.from_string(rgb)
+            line.marker.format.line.color.rgb = RGBColor.from_string(rgb)
             line.smooth = False
 
     p = page()
@@ -585,7 +616,7 @@ def main() -> None:
             [[label, str(min(a)), str(max(a)), str(max(a)-min(a))]
              for label, a in [("示波器", scope), ("采集板（原基准源）", adc),
                               ("采集板（外部基准源）", external)]],
-            col_widths=[3, 2, 2, 2], row_height=.41)
+            row_height=.41)
     p.text([B("将采集板两组读数换算为伏特，分别计算更换基准源前后的极差。")])
     for fid in ("before", "after", "ratio"):
         p.formula(fid)
