@@ -1,4 +1,5 @@
 """ offline checks for the skill bundle and demo built from a fresh directory. """
+import json
 import posixpath
 import subprocess
 import sys
@@ -41,7 +42,32 @@ def check_deck(path):
     return deck
 
 
+def check_examples():
+    """Check the shipped example itself as well as the fresh build."""
+    for relative in ("references/figures.md", "references/formulas.md",
+                     "scripts/omml/LICENSE", "scripts/plot_style.py", "scripts/check_layout.py"):
+        require((ROOT / relative).is_file(), f"Missing resource: {relative}")
+    demo = EXAMPLES / "demo.pptx"
+    require(inspect_math(demo) == {"inline": 1, "display": 4}, "Bundled demo math")
+    with Image.open(EXAMPLES / "preview.png") as preview:
+        preview.verify()
+    equations = EXAMPLES / "equations"
+    manifest = json.loads((equations / "manifest.json").read_text(encoding="utf-8"))
+    source = json.loads((EXAMPLES / "formulas.json").read_text(encoding="utf-8"))
+    entries = manifest["formulas"]
+    require(len(entries) == manifest["count"] == len(source) == 4, "Preview count")
+    for entry, formula in zip(entries, source):
+        require(all(entry[key] == formula[key] for key in ("id", "mode", "latex")),
+                f"Stale equation preview: {entry['id']}")
+        path = (equations / entry["png"]).resolve()
+        require(path.is_relative_to(equations.resolve()), "External formula asset")
+        with Image.open(path) as img:
+            require(img.size == (entry["width_px"], entry["height_px"]), "Preview size")
+            img.verify()
+
+
 def main():
+    check_examples()
     data = load_library()
     pages = data["pages"]
     groups = {(p["date"], p["start"]) for p in pages if p["category"] != "首尾"}

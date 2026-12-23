@@ -19,10 +19,12 @@ python -m pip install -r requirements.txt
 python scripts/check_bundle.py
 python scripts/find_examples.py 频谱 --limit 2
 python scripts/find_examples.py --date 20260427 --pages 27-30 --details
-python scripts/example_build.py --output demo.pptx
+python scripts/example_build.py --output ../demo.pptx
+python scripts/native_math.py ../demo.pptx
+python scripts/check_layout.py ../demo.pptx
 ```
 
-用浏览器直接打开 `assets/examples/index.html`，按关键词、日期或页码检索，左右键查看连续页面。索引和图片均在本地。命令行脚本根据自己的位置查找资源，可以从任意工作目录调用。内置示例含两张原生图表、一张原生表格和四个已渲染公式。其他报告请用本次实验图和数据重新制作。
+用浏览器直接打开 `assets/examples/index.html`，按关键词、日期或页码检索，左右键查看连续页面。索引和图片均在本地。命令行脚本根据自己的位置查找资源，可以从任意工作目录调用。内置示例含两张原生图表、一张原生表格和五个原生公式（一个行内、四个独立）。其他报告请用本次实验图和数据重新制作。
 
 | 任务 | 范例 | 可以借鉴的安排 |
 |---|---|---|
@@ -141,7 +143,7 @@ The skill's default workflow is documented in `SKILL.md`. The shortest version:
 2. Select a sequence with `scripts/find_examples.py` and read `references/examples.md` and `references/workflow.md`.
 3. Render display previews with `scripts/render_math_assets.py`.
 4. Build the deck by adapting `scripts/example_build.py`.
-5. Let `TemplateDeck.save()` run the PPTX cleaner.
+5. Call `TemplateDeck.save()` to compile Office Math and clean the package. Check formula counts with `scripts/native_math.py` and spacing with `scripts/check_layout.py`.
 6. Render and inspect the result with `scripts/qa_render.py`.
 
 When an agent runs bundled scripts, resolve paths from the installed skill
@@ -171,18 +173,24 @@ use the directory containing `SKILL.md`.
 ├── requirements.txt
 ├── references/
 │   ├── examples.md
+│   ├── figures.md
 │   ├── formulas.md
 │   ├── local-style.md
 │   ├── qa-checklist.md
 │   └── workflow.md
 └── scripts/
     ├── check_bundle.py
+    ├── check_layout.py
     ├── compare_style.py
     ├── find_examples.py
     ├── deckbuilder.py
+    ├── editable.py
     ├── example_build.py
     ├── fix_shape_ids.py
     ├── mathmark.py
+    ├── native_math.py
+    ├── omml/  (Office Math compiler and MIT license)
+    ├── plot_style.py
     ├── qa_render.py
     └── render_math_assets.py
 ```
