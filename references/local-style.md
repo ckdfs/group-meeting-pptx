@@ -53,7 +53,7 @@ the text-frame left margin and paragraph `marL` / `indent` to zero for content
 text boxes. A visually correct page has the first Chinese character of each
 content paragraph starting at the same x-position.
 
-正文行距默认显式设为 1.5 倍。Builder.text 接收的 14 磅段落自动应用该值。若一处确需压缩，可用 `dict(B("正文"), line_spacing=1.4)`。使用原生段落属性，避免给每个视觉行单独定位。四份手工稿中，长度至少 20 个字符的 508 个形状段落有 452 个显式使用 1.5 倍，统计包括标题，不据此规定标题行距。
+正文默认使用 1.5 倍行距、段前 0 磅、段后 6 磅。Builder.text 接收的 14 磅段落自动应用该值。需要收紧时依次尝试 `dict(B("正文"), after_pt=3)` 和 `after_pt=0`。仍不足时使用 `dict(B("正文"), line_spacing=1.4)`，此时段后自动设为 0 磅。禁止根据旧文本框的纵坐标差设置段距。使用原生段落属性，避免给每个视觉行单独定位。四份手工稿中，长度至少 20 个字符的 508 个形状段落有 452 个显式使用 1.5 倍，统计包括标题，不据此规定标题行距。
 
 ## Colors
 

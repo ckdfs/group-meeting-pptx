@@ -186,11 +186,17 @@ def _single_run(paragraph_el):
 BODY_LINE_SPACING = 1.5
 
 
-def set_body_spacing(para, spacing=BODY_LINE_SPACING):
+def set_body_spacing(para, spacing=BODY_LINE_SPACING, *, after_pt=None):
     """Use PowerPoint multiple spacing. Integers here would mean fixed EMUs."""
     value = float(spacing)
     if not 1.3 <= value <= 1.5:
         raise ValueError("Reflow the slide before reducing body spacing below 1.3")
+    if after_pt is None:
+        after_pt = 6 if value == BODY_LINE_SPACING else 0
+    if after_pt not in (6, 3, 0) or (value < BODY_LINE_SPACING and after_pt):
+        raise ValueError("Reduce space after from 6 to 3 to 0 pt before tightening lines")
+    para.space_before = Pt(0)
+    para.space_after = Pt(after_pt)
     para.line_spacing = value
 
 
@@ -260,8 +266,8 @@ def fill_textframe(text_frame, items):
         font = run.font
         if it.get("size") is not None:
             font.size = Pt(it["size"])
-        if it.get("size") == 14 or "line_spacing" in it:
-            set_body_spacing(para, it.get("line_spacing", BODY_LINE_SPACING))
+        if it.get("size") == 14 or "line_spacing" in it or "after_pt" in it:
+            set_body_spacing(para, it.get("line_spacing", BODY_LINE_SPACING), after_pt=it.get("after_pt"))
         if it.get("bold") is not None:
             font.bold = bool(it["bold"])
         if it.get("italic") is not None:
@@ -384,7 +390,7 @@ def text_bottom_estimate(shape):
         else:
             line_pt = size * 1.6
         gap = sum(v.pt for v in (para.space_before, para.space_after) if v is not None)
-        y += (lines * line_pt + max(gap, 5)) / 72.0
+        y += (lines * line_pt + gap) / 72.0
     return y
 
 

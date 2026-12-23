@@ -15,6 +15,11 @@ def review(deck):
                         continue
                     if p.runs[0].font.size.pt != 14 or p.alignment == PP_ALIGN.CENTER:
                         continue
+                    before, after = p.space_before, p.space_after
+                    if before != 0 or after != 6*12700:
+                        def points(v):
+                            return "继承或百分比" if v is None else f"{v.pt:g} 磅"
+                        yield page, f"正文段前 {points(before)}、段后 {points(after)}，核对默认 0/6 磅或局部例外。{p.text[:16]}"
                     value = p.line_spacing
                     if value != 1.5:
                         label = f"{value:g} 倍" if isinstance(value, float) else "固定值或继承"

@@ -80,6 +80,22 @@ def main():
         require(tf.word_wrap and len(tf.paragraphs)==2 and tf.paragraphs[-1].text=="相位ϕ，电压Vd。","inline text split")
         require(tf.paragraphs[-1].line_spacing == 1.5, "inline body spacing")
         require('baseline="-25000"' in tf._txBody.xml,"lost subscript")
+        from deckbuilder import set_body_spacing
+        from pptx.util import Pt
+        paragraph=tf.paragraphs[-1]
+        require(paragraph.space_before==Pt(0) and paragraph.space_after==Pt(6),"body paragraph spacing")
+        for after in (3,0):
+            set_body_spacing(paragraph,after_pt=after)
+            require(paragraph.line_spacing==1.5 and paragraph.space_after==Pt(after),"compact spacing")
+        set_body_spacing(paragraph,1.4)
+        require(paragraph.space_after==0,"reduce paragraph gap first")
+        for gap in (23.2,13.84):
+            try:
+                set_body_spacing(paragraph,after_pt=gap)
+            except ValueError:
+                continue
+            raise ValueError("uncontrolled paragraph gap")
+        set_body_spacing(paragraph)
         from native_math import cell_math, zone
         from deckbuilder import add_table
         table=add_table(sample.slide,[["term","value"],["A",""]],1,4,5,1)

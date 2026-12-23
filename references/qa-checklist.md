@@ -28,7 +28,7 @@ master — fix the build script, do not patch the output.
 ## Layout
 
 - Body text starts in the established content box and uses the reference's
-  14 pt body and explicit 1.5 multiple line spacing. Verify any local 1.4 or 1.3 exceptions against the rendered page and document them.
+  14 pt body with 1.5 line spacing, 0 pt before and 6 pt after. Reduce space after to 3 then 0 pt locally before tightening line spacing. Verify any local 1.4 or 1.3 exceptions against the rendered page and document them.
 - No text overflows its box or collides with the banner, logo, or margins.
 - In every content text box, the 20 pt bold heading, 14 pt bold sub-headings,
   and 14 pt regular body paragraphs start on the same visual left edge. If 14 pt
