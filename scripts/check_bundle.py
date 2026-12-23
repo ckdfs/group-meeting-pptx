@@ -78,6 +78,7 @@ def main():
         sample.text([H("测量"), B(r"相位«\phi»，电压«V_d»。")])
         tf=sample.tmpl.text_frame
         require(tf.word_wrap and len(tf.paragraphs)==2 and tf.paragraphs[-1].text=="相位ϕ，电压Vd。","inline text split")
+        require(tf.paragraphs[-1].line_spacing == 1.5, "inline body spacing")
         require('baseline="-25000"' in tf._txBody.xml,"lost subscript")
         from native_math import cell_math, zone
         from deckbuilder import add_table

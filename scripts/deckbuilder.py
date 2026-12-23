@@ -183,6 +183,17 @@ def _single_run(paragraph_el):
     return p
 
 
+BODY_LINE_SPACING = 1.5
+
+
+def set_body_spacing(para, spacing=BODY_LINE_SPACING):
+    """Use PowerPoint multiple spacing. Integers here would mean fixed EMUs."""
+    value = float(spacing)
+    if not 1.3 <= value <= 1.5:
+        raise ValueError("Reflow the slide before reducing body spacing below 1.3")
+    para.line_spacing = value
+
+
 def fill_textframe(text_frame, items):
     """Replace a text frame's paragraphs while keeping the template's formatting.
 
@@ -249,6 +260,8 @@ def fill_textframe(text_frame, items):
         font = run.font
         if it.get("size") is not None:
             font.size = Pt(it["size"])
+        if it.get("size") == 14 or "line_spacing" in it:
+            set_body_spacing(para, it.get("line_spacing", BODY_LINE_SPACING))
         if it.get("bold") is not None:
             font.bold = bool(it["bold"])
         if it.get("italic") is not None:
@@ -363,7 +376,15 @@ def text_bottom_estimate(shape):
         # visual width in em units: CJK glyphs ~1.0 em, Latin/space ~0.55 em
         ems = sum(1.0 if ord(ch) > 0x2E7F else 0.55 for ch in para.text)
         lines = max(1, math.ceil(ems * (size / 72.0) / width_in))
-        y += lines * (size * 1.6 / 72.0) + 0.15   # line height + paragraph gap
+        spacing = para.line_spacing
+        if isinstance(spacing, float):
+            line_pt = size * 1.25 * spacing
+        elif spacing is not None:
+            line_pt = spacing.pt
+        else:
+            line_pt = size * 1.6
+        gap = sum(v.pt for v in (para.space_before, para.space_after) if v is not None)
+        y += (lines * line_pt + max(gap, 5)) / 72.0
     return y
 
 

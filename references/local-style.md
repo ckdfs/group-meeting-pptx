@@ -53,10 +53,7 @@ the text-frame left margin and paragraph `marL` / `indent` to zero for content
 text boxes. A visually correct page has the first Chinese character of each
 content paragraph starting at the same x-position.
 
-Pass `size` and `bold` per paragraph to `fill_textframe` so it clones the
-matching template paragraph and keeps that style's real line and paragraph
-spacing. Body paragraphs run tight (about 150% line spacing, small gaps) — this
-is why the reference reads dense; do not loosen it.
+正文行距默认显式设为 1.5 倍。Builder.text 接收的 14 磅段落自动应用该值。若一处确需压缩，可用 `dict(B("正文"), line_spacing=1.4)`。使用原生段落属性，避免给每个视觉行单独定位。四份手工稿中，长度至少 20 个字符的 508 个形状段落有 452 个显式使用 1.5 倍，统计包括标题，不据此规定标题行距。
 
 ## Colors
 

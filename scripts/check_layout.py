@@ -1,6 +1,7 @@
 """Review slide geometry. Warnings require visual inspection."""
 import sys
 from native_math import resolved_deck as Presentation
+from pptx.enum.text import PP_ALIGN
 from pptx.enum.shapes import MSO_SHAPE_TYPE as Kind
 
 def review(deck):
@@ -9,6 +10,15 @@ def review(deck):
         for shape in slide.shapes:
             if shape.has_text_frame and shape.text.strip() and shape.top>.13*deck.slide_height:
                 text=shape.text.strip()
+                for p in shape.text_frame.paragraphs:
+                    if not p.text.strip() or not p.runs or not p.runs[0].font.size:
+                        continue
+                    if p.runs[0].font.size.pt != 14 or p.alignment == PP_ALIGN.CENTER:
+                        continue
+                    value = p.line_spacing
+                    if value != 1.5:
+                        label = f"{value:g} 倍" if isinstance(value, float) else "固定值或继承"
+                        yield page, f"正文行距为{label}，复核是否确需偏离 1.5 倍。{p.text[:16]}"
                 if all(c in "，。；、,.;：！？" for c in text):
                     yield page, "标点独占文本框，合并回正文"
                 if len(text)>8 and shape.width>.45*deck.slide_width and shape.text_frame.word_wrap is False:
