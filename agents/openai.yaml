@@ -1,4 +1,4 @@
 interface:
   display_name: "组会 PPT"
-  short_description: "在既有组会PPT模板副本中生成公式密集的科研进展汇报，结构风格公式渲染与质检一体"
-  default_prompt: "Use $group-meeting-pptx to build a research group meeting deck from my notes and figures, matching my previous group-meeting PPT."
+  short_description: "从 36 组手工范例中选择相近页面，用内置母版制作科研进展汇报"
+  default_prompt: "Use $group-meeting-pptx to build a research group meeting deck from my notes and figures, matching the bundled hand-built examples."

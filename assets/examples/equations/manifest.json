@@ -1,0 +1,54 @@
+{
+  "source": "assets/examples/formulas.json",
+  "count": 4,
+  "formulas": [
+    {
+      "id": "range",
+      "latex": "R=V_{\\max}-V_{\\min}",
+      "mode": "display",
+      "slide": null,
+      "usage": null,
+      "png": "range.png",
+      "dpi": 600,
+      "width_px": 749,
+      "height_px": 95,
+      "aspect": 7.8842
+    },
+    {
+      "id": "before",
+      "latex": "R_1=(1.040-0.960)\\,\\mathrm{V}=80\\,\\mathrm{mV}",
+      "mode": "display",
+      "slide": null,
+      "usage": null,
+      "png": "before.png",
+      "dpi": 600,
+      "width_px": 1558,
+      "height_px": 108,
+      "aspect": 14.4259
+    },
+    {
+      "id": "after",
+      "latex": "R_2=(1.008-0.992)\\,\\mathrm{V}=16\\,\\mathrm{mV}",
+      "mode": "display",
+      "slide": null,
+      "usage": null,
+      "png": "after.png",
+      "dpi": 600,
+      "width_px": 1558,
+      "height_px": 108,
+      "aspect": 14.4259
+    },
+    {
+      "id": "ratio",
+      "latex": "R_2/R_1=16/80=0.20",
+      "mode": "display",
+      "slide": null,
+      "usage": null,
+      "png": "ratio.png",
+      "dpi": 600,
+      "width_px": 1066,
+      "height_px": 106,
+      "aspect": 10.0566
+    }
+  ]
+}

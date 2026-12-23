@@ -1,40 +1,24 @@
-# Group Meeting Workflow
+# 组会正文的写法
 
-## Deck shape
+先看用户指定稿的连续页面。用原稿确定叙述和版面，用本次材料确定事实。周会可以逐项讲做过的工作，大组会按给定问题或课题组织，保留大纲要求的问题编号、页码范围和研究计划。无独立计划时不强加展望页。只有不影响理解的备查材料才放在致谢之后。
 
-Use this sequence unless the user gives a stronger structure:
+## 从手工稿学习什么
 
-1. **Cover** — report title, date, presenter.
-2. **汇报内容** — a short numbered list of the workstreams covered, i.e. what was
-   done since the last meeting. This is the deck's table of contents.
-3. **Sections** — one group of slides per technical workstream. Sections are
-   delimited simply by the banner title changing; there are no separate divider
-   slides.
-4. **Within a workstream** — motivation or requirement, principle or derivation,
-   implementation or experiment, results, remaining issue.
-5. **Next steps** — what will be done before the next meeting.
-6. **Closing** — 谢谢！ slide.
-7. **Backup slides** — dense derivations, component selection, circuit/noise
-   analysis, full tables, extra plots; placed after the closing slide.
+3 月 27 日手工稿的页码只用于定位范例，不把样例内容写进新报告。
 
-## Content rules
+- 第 3 页先交代做过的测试和仍存在的现象，让读者直接看曲线。第 4–8 页重复同一标题，依次看原电路、计算噪声、挑选器件、重新计算、比较结果。相同电路可以重复出现，便于听众跟随当前计算。不必把每页都写成完整的小报告。
+- 第 9–10 页一页用表和计算确定采样要求，另一页用曲线指出瓶颈。分工由读者需要查数值还是看趋势决定。第 12–13 页电路图、PCB 图本身承担说明，器件名称放在对应位置。
+- 第 14–17 页交代为何先用简单任务验证部署，然后依次展示训练、代码和单片机结果。第 18 页文字很多，原因是要解释实际工作中遇到的问题。不要统一段落字数，也不要模仿原稿的笔误或渲染缺陷。
 
-- Prefer exact engineering language over polished storytelling.
-- Keep the presenter accountable: state what changed, what was measured, what is
-  still uncertain, and what decision is needed.
-- One main technical point per slide, but allow supporting formulas and parameter
-  tables where they are needed for reproducibility.
-- For algorithms, show the signal path: measurement → model → control variable →
-  actuator command.
-- For experiments, show instrument settings, measurement method, expected value,
-  observed value, and whether the result passes.
-- For component or circuit decisions, show the requirement, the candidate
-  comparison, the selected part, and the risk.
+## 写作与检查
 
-## Group meeting tone
+1. 逐页在工作记录里写明原始材料位置、大纲指定的表达方式、读者要看哪里、比上一页多知道什么。没有对应信息的项目留空。这些字段不要印上幻灯片。
+2. 先试写正文，能直接读通就不加小标题。确有两项操作、两组条件或项目要求时保留编号。标题用器件、现象或任务名称。连续讲同一对象可以沿用标题，问题只需在首次出现时完整提出。大纲指定标题时照用。
+3. 用动作和对象直接说明测量。示例用虚拟符号表示，务必换成原始记录中的数据。与其写“测量方法与验证结果”“图中展示了两种条件下的结果”，可写“保持输入功率不变，将偏压从 A 调至 B，记录随后 T 秒的输出”。若没有保持输入功率的证据，删除这一条件。不要为显得自然添加“我们发现”或编造失败经历。
+4. 术语首次出现时按受众和项目要求解释物理含义。通用器件编号、仪器端口不逐个翻译英文全称。不给图题、图例、正文、蓝色句子分配同一项解释任务。
+5. 原图优先。图上指定的位置、时间点或支路需要标注时，保留曲线和连接，用可编辑标注就近指出。趋势图配拟合参数表有独立用途。若只是把每个点再抄一遍，且用户无需逐点查阅，保留图和关键读数即可。原始表格、指定表格和完整转换要求仍须保留。
+6. 取同一问题的连续页面试排。读完前一页，检查后一页是否有实际延续。若每页都重复定义、讲方法、列图表、写结论，先删重复内容，再看图中文字能否放大。独立实验仍须说明各自条件。保留有证据的局限和待解决问题。
 
-- Assume the audience can read equations and wants implementation detail.
-- Avoid conference-talk compression — the point of the meeting is technical
-  review, so detail is the deliverable, not a distraction.
-- Put unfinished work and open problems in the main deck, not hidden away.
-- Move only truly optional derivations or lookup-heavy detail into backup slides.
+## 制作次序
+
+先核对大纲与原图，再选择整页主图、图旁标注、并排比较、连续推导、参数表或正文段落。以用途决定，可连续沿用布局。封面、目录和致谢按同类参考稿处理。调整页序后更新目录、交叉引用及备注。不要把原始数据、手工稿或项目私有图片打包进通用技能。

@@ -72,9 +72,13 @@ def main(argv: list[str]) -> int:
     out = args.output_dir
     out.mkdir(parents=True, exist_ok=True)
     pages_dir = out / "pages"
-    if pages_dir.exists():
-        shutil.rmtree(pages_dir)
-    pages_dir.mkdir()
+    pages_dir.mkdir(exist_ok=True)
+    if any(pages_dir.iterdir()) and not (pages_dir / ".group-meeting-qa").is_file():
+        ap.error("Choose a new --output-dir. Existing pages/ is not a QA folder.")
+    (pages_dir / ".group-meeting-qa").touch()
+    for old in pages_dir.glob("p-*.png"):
+        if old.stem[2:].isdigit():
+            old.unlink()
 
     pdf = to_pdf(args.pptx, out)
     pngs = pdf_to_pngs(pdf, pages_dir, args.page_dpi)

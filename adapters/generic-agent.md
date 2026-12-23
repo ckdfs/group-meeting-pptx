@@ -9,7 +9,7 @@ You have access to a reusable skill directory named group-meeting-pptx.
 
 Before building or editing a group meeting PowerPoint deck, read:
 1. SKILL.md
-2. references/workflow.md
+2. references/workflow.md and references/examples.md
 3. references/local-style.md
 4. references/formulas.md
 5. references/qa-checklist.md when validating output
@@ -27,7 +27,7 @@ are available.
 If the agent cannot access this whole repository, provide these files together:
 
 - `SKILL.md`
-- `assets/template.pptx`
+- `assets/` including template.pptx and examples/
 - `references/`
 - `scripts/`
 - `requirements.txt`

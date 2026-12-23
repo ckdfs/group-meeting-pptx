@@ -42,8 +42,9 @@ import sys
 from pathlib import Path
 
 from pptx import Presentation
-from pptx.util import Pt
+from pptx.util import Inches, Pt
 from pptx.dml.color import RGBColor
+from pptx.enum.text import MSO_ANCHOR, MSO_AUTO_SIZE, PP_ALIGN
 from pptx.oxml.ns import qn
 
 EMU_PER_INCH = 914400
@@ -156,6 +157,8 @@ class TemplateDeck:
 
     def save(self, path: str | None = None):
         target = Path(path) if path else (self.work_path or self.template_path)
+        if target.resolve() == Path(bundled_template()).resolve():
+            raise ValueError("Choose a separate output path for the bundled template.")
         self.prs.save(str(target))
         # Make the saved package PowerPoint-safe (LibreOffice/WPS tolerate the issues
         # below; PowerPoint "repairs" and may blank slides). fix_shape_ids strips
@@ -251,6 +254,82 @@ def fill_textframe(text_frame, items):
         if it.get("color"):
             font.color.rgb = RGBColor.from_string(it["color"])
     return text_frame
+
+
+def clear_lst_style(text_frame) -> None:
+    """Remove inherited <a:lstStyle> spacing/size rules from cloned template text boxes."""
+    lst_style = text_frame._txBody.find(qn("a:lstStyle"))
+    if lst_style is not None:
+        for child in list(lst_style):
+            lst_style.remove(child)
+
+
+def bind_yahei(para, sz_pt: float) -> None:
+    """Bind Microsoft YaHei explicitly on latin/ea slots and normalize endParaRPr."""
+    sz_val = str(int(round(sz_pt * 100)))
+    for run in para.runs:
+        run.font.name = "Microsoft YaHei"
+    for r_el in para._p.findall(qn("a:r")):
+        rPr = r_el.find(qn("a:rPr"))
+        if rPr is None:
+            continue
+        rPr.set("lang", "zh-CN")
+        latin = rPr.find(qn("a:latin"))
+        if latin is not None:
+            latin.set("typeface", "Microsoft YaHei")
+        ea = rPr.find(qn("a:ea"))
+        if ea is None and latin is not None:
+            ea = rPr.makeelement(qn("a:ea"))
+            latin.addnext(ea)
+        if ea is not None:
+            ea.set("typeface", "Microsoft YaHei")
+    end_pr = para._p.find(qn("a:endParaRPr"))
+    if end_pr is not None:
+        end_pr.set("lang", "zh-CN")
+        end_pr.set("sz", sz_val)
+        for tag in ("a:latin", "a:ea"):
+            node = end_pr.find(qn(tag))
+            if node is not None:
+                node.set("typeface", "Microsoft YaHei")
+
+
+def style_banner(
+    shape,
+    title: str,
+    *,
+    left: float = 3.080,
+    top: float = 0.000,
+    width: float = 6.920,
+    height: float = 0.768,
+    size_pt: float | None = None,
+    profile: str = "handwritten",
+) -> None:
+    """Match the March hand-built deck or retain the original centered style."""
+    if profile not in ("centered", "handwritten"):
+        raise ValueError(f"Unknown banner profile: {profile}")
+    hand = profile == "handwritten"
+    if size_pt is None:
+        size_pt = 32.0 if hand else 24.0
+    shape.left = Inches(left)
+    shape.top = Inches(top)
+    shape.width = Inches(width)
+    shape.height = Inches(height)
+    tf = shape.text_frame
+    clear_lst_style(tf)
+    tf.word_wrap = False
+    tf.auto_size = MSO_AUTO_SIZE.NONE
+    tf.margin_right = 0
+    tf.margin_top = 0
+    tf.margin_bottom = 0
+    tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+    fill_textframe(tf, [{"text": title, "size": size_pt, "bold": True, "color": "FFFFFF"}])
+    tf.margin_left = Inches(0.265) if hand else 0  # fill_textframe resets insets
+    for para in tf.paragraphs:
+        para.alignment = PP_ALIGN.LEFT if hand else PP_ALIGN.CENTER
+        para.line_spacing = 1.0
+        para.space_before = Pt(0)
+        para.space_after = Pt(0)
+        bind_yahei(para, size_pt)
 
 
 def text_bottom_estimate(shape):

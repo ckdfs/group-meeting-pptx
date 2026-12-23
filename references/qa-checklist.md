@@ -4,7 +4,7 @@ Run this after building the deck.
 
 ## Render
 
-- `python "$SKILL_DIR/scripts/qa_render.py" <new-deck.pptx>` — produces a PDF, per-page
+- `python scripts/qa_render.py <new-deck.pptx>` — produces a PDF, per-page
   images, and a contact sheet.
 - Render the reference deck the same way once, and keep its contact sheet.
 - Inspect every page image, and compare the two contact sheets side by side.
@@ -34,16 +34,18 @@ master — fix the build script, do not patch the output.
   `marL` / `indent`.
 - On the 汇报内容 slide, only the first line 「汇报内容：」 is 20 pt bold; all
   numbered items after it are 14 pt regular body text.
-- The section banner title fits on the red bar and is centred on it both
-  horizontally and vertically. A title that overflows is too long; one that
-  sits off-centre means the banner box was not re-centred — fix the build.
+- The section banner box sits flush with the native red ribbon (`left=3.080`,
+  `top=0.000`, `width=6.920`, `height=0.768` in), with empty `<a:lstStyle>`,
+  zero text-frame insets, `wrap="none"`, `vertical_anchor=MIDDLE`, `spcPct=100000`,
+  and white bold text matching the selected horizontal position (`±0.02 in` of the red bar vertical midpoint
+  `0.384 in` on rendered pages). A title that overflows is too long; one sitting
+  low still carries template `<a:lstStyle>` spacing — fix with `style_banner()`.
 - No figure is drawn over text — a figure's white background hides anything
   behind it. A figure-heavy slide keeps its text short so the figure has room;
   the slide is not half-empty and not overcrowded.
 - Figures and tables are sharp and readable at projection size.
 - Slide heading is 20 pt bold; sub-headings 14 pt bold; body 14 pt.
-- Overall density matches the reference. Sparse, airy slides are the main
-  failure mode — the reference is dense and technical.
+- Compare plot size and text hierarchy with a similar reference page. Remove filler.
 
 ## Formulas
 
@@ -54,10 +56,15 @@ master — fix the build script, do not patch the output.
 - Formulas are placed at natural 14 pt size: an inline symbol ~0.15–0.25 in, a
   one-line equation ~0.2–0.3 in, a two-line equation ~0.45–0.55 in. None reads
   as an oversized banner.
-- Each inline symbol sits on the text baseline — not floating above the line.
-- Symbol-explanation prose is editable PowerPoint text; only the symbols in it
-  are floated LaTeX images.
-- Every formula has an entry in `formulas.json` / `manifest.json`.
+- Each inline symbol sits cleanly on the PowerPoint baseline (`tex_bl = pic_bottom -
+  baseline_depth_in` matches `box_top + 0.922 * size_in` within `±0.002 in`; in
+  `qa_render.py` LibreOffice PDFs, `LO_bl - tex_bl ≈ +0.015 in` confirms exact
+  PowerPoint alignment), and zero text/formula overlaps occur (`ovl=0` in
+  `pdfplumber`) with balanced left/right gaps even on acronym- or digit-heavy lines.
+- Symbol-explanation prose is editable PowerPoint text (separate `word_wrap=False`
+  run boxes before/after each formula); only the symbols in it are floated LaTeX images.
+- Every formula has an entry in `formulas.json` / `manifest.json` (and every `inline`
+  entry carries `baseline_depth_px` and `baseline_depth_in`).
 
 ## Tables
 
@@ -67,14 +74,24 @@ master — fix the build script, do not patch the output.
 - Cell text (Chinese / English / numerals) is native cell text, not an image.
 - Only formulas inside cells are images, centred and fitted in the cell; that
   cell's own text is empty.
-- Table style matches the reference: thin grid, no fills, 微软雅黑 12 pt, centred,
+- Table style matches the reference: thin grid, project header fill or no fills, 微软雅黑 12 pt, centred,
   bold header.
+
+## 连续页面复核
+
+- 查看工作记录中的手工范例日期和页码。逐组检查原图的任务与本次是否相同，保留有利于跨页比较的重复布局。
+- 检查屏幕正文是否混入写作提示、虚构后续计划、未经验证的原因，或与图中标注逐字重复的区间。
+
+- 用不同输出目录渲染两稿，避免 qa_render.py 清理上一份页面。先按用途比较，再逐页检查。项目指定的目录、配色和编号优先于默认值。
+- 运行 `python scripts/compare_style.py REF.pptx NEW.pptx`。默认从第 3 页到“谢谢”之前，可传 `--reference-pages 3:19 --draft-pages 3:34`。标题按左上区域估计，编号只统计显式数字前缀，自动列表、图中文字和组合内文字不计。连续三页出现相同的表格和编号特征时逐页查看，不能据此判定版式相同或设比例指标。
+- 对照大纲逐项查图中标记、并排对象、原始条件和出处。检查每个新增表格的查阅用途，每个小标题能否删除，每个末句是否复述。保留有独立作用的部分。
+- 连读同题页面，确认读者能从前页结果看懂下一步为何进行。图内读数与正文逐项复核，避免把推测改成实测结论。
 
 ## Content
 
 - The 汇报内容 slide accurately lists progress since the last meeting.
-- Every experiment slide has settings, method, result, and interpretation.
-- Every algorithm slide connects measurement, model, and control action.
+- Across each experiment sequence, conditions, method and results are recoverable.
+- Each algorithm section connects measurement, model, and control action.
 - Every component-selection slide states the requirement and the chosen part.
 - Backup slides follow the closing slide.
 - Borrowed figures, datasheet values, and paper results carry an on-slide source.
@@ -94,19 +111,14 @@ content… repair", then blank slides). "It opens fine here" is not enough.
 **Always run the package cleaner.** Decks built through `TemplateDeck.save()`
 already do this automatically. For any deck made another way, run:
 
-    python "$SKILL_DIR/scripts/fix_shape_ids.py" deck.pptx deck-powerpoint-clean.pptx
+    python scripts/fix_shape_ids.py deck.pptx deck-powerpoint-clean.pptx
 
 The cleaner is metadata-only unless it finds a non-renderable negative extent;
 it should not reduce visible shape/image counts.
 
-**Run the OOXML schema validator** when available:
-
-    python <pptx-skill>/scripts/office/validate.py deck.pptx
-
-It prints concrete errors, e.g. `Unreferenced file: ppt/media/image107.png →
-will cause the document to appear corrupt`. Treat a non-PASS as a release blocker.
-Important: the validator is necessary but not sufficient. It does not catch every
-PowerPoint repair trigger, including duplicate creation IDs and negative extents.
+Use `python scripts/check_bundle.py` to test the installation. For a custom deck,
+verify relationship targets, slide counts and notes back-links. These checks do
+not replace opening it in Microsoft PowerPoint.
 
 Causes seen (all invisible to LibreOffice/WPS and to `qa_render.py`), in order of
 how badly they bite — duplicating the template skeleton replicates all of them:
@@ -136,6 +148,7 @@ how badly they bite — duplicating the template skeleton replicates all of them
 After `fix_shape_ids.py`, confirm the fix is real and lossless:
 
 - Registered slide count equals `ppt/slides/slide*.xml` count.
+- Verify each slide → notesSlide → slide round trip after renumbering and inspect internal links.
 - Slide parts are logically named `slide1.xml...slideN.xml`.
 - `docProps/app.xml` `<Slides>` equals the actual slide count.
 - Total visible shape/image/table counts are unchanged, except a negative-size

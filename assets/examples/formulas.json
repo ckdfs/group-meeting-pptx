@@ -1,0 +1,6 @@
+[
+  {"id":"range","mode":"display","latex":"R=V_{\\max}-V_{\\min}"},
+  {"id":"before","mode":"display","latex":"R_1=(1.040-0.960)\\,\\mathrm{V}=80\\,\\mathrm{mV}"},
+  {"id":"after","mode":"display","latex":"R_2=(1.008-0.992)\\,\\mathrm{V}=16\\,\\mathrm{mV}"},
+  {"id":"ratio","mode":"display","latex":"R_2/R_1=16/80=0.20"}
+]

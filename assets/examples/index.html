@@ -1,0 +1,31 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>手工汇报范例库</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;background:#f6f5f1;color:#26272b;font:15px/1.65 -apple-system,"PingFang SC",sans-serif}header,main{max-width:1420px;margin:auto;padding:26px 5vw}h1,h2,p{margin:0}h1{font-size:32px;letter-spacing:1px}h1:before{content:"";display:inline-block;width:7px;height:27px;margin-right:14px;background:#b32031;vertical-align:-2px}header{padding-bottom:0}small,.meta,header p{color:#676662;font-size:14px}header p{margin:6px 0 18px}input,button,select,a{font:inherit;border:1px solid #d6d4ce;border-radius:6px;background:white;padding:7px 14px;color:inherit;text-decoration:none;cursor:pointer}input{cursor:text;flex:1;min-width:205px}button:hover,a:hover,button.on{color:white;background:#962234;border-color:#962234}.tools,nav,footer{display:flex;gap:8px;flex-wrap:wrap;align-items:center}nav{margin:14px 0}nav button{border-radius:25px;padding:4px 16px}section{border-top:1px solid #d8d7d3;padding:22px 0 34px}h2{font-size:21px;margin:3px 0}section p{max-width:900px;color:#535556}article{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(256px,100%),1fr));gap:17px;margin-top:16px}article button{padding:0;overflow:hidden;text-align:left}img{width:100%;display:block;aspect-ratio:4/3;object-fit:contain}article span{display:block;padding:8px 12px}b{color:#a02536;font-variant-numeric:tabular-nums}button:hover b{color:white}dialog{border:none;border-radius:8px;width:min(95vw,1150px);padding:18px;max-height:96vh}dialog::backdrop{background:#14151bcb}dialog img{height:min(65vh,65vw);background:#ededeb;margin:12px 0}footer{justify-content:space-between}footer strong{flex:1}dialog a{font-size:14px}.meta{letter-spacing:.4px}#stats{color:#8b2030}summary{cursor:pointer}pre{white-space:pre-wrap;font:inherit}main{padding-top:15px}
+</style>
+<header><h1>手工汇报范例库</h1><p>2025.11 — 2026.04　　按讲述任务选页，点击原页查看前后文。</p>
+<div class="tools"><input id="q" type="search" placeholder="搜索正文、器件、任务或页码，如 ADC、频谱、20260427 16"><select id="date"><option value="">全部日期</option></select><a href="demo.pptx">示例 PPTX</a><button id="reset">清除条件</button></div><nav></nav><div id="stats"></div></header>
+<main></main><dialog><footer><strong></strong><a id="src">打开大图</a><button id="prev">← 上一页</button><button id="next">下一页 →</button><button id="close">关闭</button></footer><img id="full"><p id="note"></p><details><summary>检索文本与对象数量</summary><pre></pre></details></dialog>
+<script src="index.js"></script><script>
+const $=s=>document.querySelector(s), all=LIB.pages, modal=$('dialog'), esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+let cat='全部',at=0;
+for(let d of Object.keys(LIB.sources))$('#date').add(new Option(d,d));
+for(let c of ['全部',...new Set(all.map(p=>p.category))]){
+ let b=document.createElement('button');b.textContent=c;b.onclick=()=>{cat=c;render()};$('nav').append(b)
+}
+function render(){
+ document.querySelectorAll('nav button').forEach(b=>b.className=b.textContent===cat?'on':'');
+ let groups=new Map(),n=0,keys=$('#q').value.trim().toLowerCase().split(/\s+/);
+ all.forEach((p,i)=>{
+ if((cat!=='全部'&&cat!==p.category)||($('#date').value&&$('#date').value!==p.date))return;
+ let words=[p.date,p.category,p.title,p.label,p.note,p.text].join(' ').toLowerCase();
+ if(!keys.every(k=>/^\d{1,2}$/.test(k)?+k===p.page:words.includes(k)))return;
+ let id=p.date+'-'+p.start;if(!groups.has(id))groups.set(id,[]);groups.get(id).push(i);n++;
+ });
+ $('#stats').textContent=n+' / '+all.length+' 页　·　'+[...groups.values()].filter(g=>all[g[0]].category!=='首尾').length+' 组内容范例　·　去名实页，灰色小字或公式重叠处请勿照搬';
+ $('main').innerHTML=[...groups.values()].sort((a,b)=>(all[a[0]].category==='首尾')-(all[b[0]].category==='首尾')).map(g=>{
+ let p=all[g[0]];return '<section><div class="meta">'+p.date+'　/　'+p.category+'　/　第 '+p.start+(p.end===p.start?'':'–'+p.end)+' 页</div><h2>'+esc(p.title)+'</h2><p>'+esc(p.note)+'</p><article>'+g.map(i=>{let a=all[i];return '<button onclick="show('+i+')"><img loading="lazy" alt="'+esc(a.label)+'" src="'+a.image+'"><span><b>'+String(a.page).padStart(2,'0')+'</b>　'+esc(a.label)+'</span></button>'}).join('')+'</article></section>'}).join('')||'没有匹配页面，可尝试更短的关键词。'
+}
+function show(i){let p=all[i];if(!p)return;at=i;$('#full').src=p.image;$('strong').textContent=p.date+'　P'+p.page+'　'+p.label;$('#note').textContent=p.note+(p.origin?'　原讲述见 '+p.origin:'');$('#src').href=p.image;$('#prev').disabled=p.page===1;$('#next').disabled=p.page===LIB.sources[p.date].count;$('pre').textContent='顶层对象 '+p.boxes.length+'　原生表格 '+p.tables+'\n'+p.text;$('details').open=false;if(!modal.open)modal.showModal()}
+$('#prev').onclick=()=>show(at-1);$('#next').onclick=()=>show(at+1);$('#close').onclick=()=>modal.close();document.onkeydown=e=>{if(modal.open){if(e.key==='ArrowLeft')$('#prev').click();if(e.key==='ArrowRight')$('#next').click()}};
+$('#q').oninput=$('#date').onchange=render;$('#reset').onclick=()=>{$('#date').value=$('#q').value='';cat='全部';render()};render()
+</script></html>

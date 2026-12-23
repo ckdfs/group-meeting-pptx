@@ -193,22 +193,27 @@ def normalize_slide_parts(parts: dict, order: list[str]) -> int:
         parts.pop(n, None)
     parts.update(additions)
 
-    rels_name = "ppt/_rels/presentation.xml.rels"
+    # Notes point back to their slide. Internal slide links also follow the
+    # original part names. Apply the permutation once per relationship.
     ET.register_namespace("", _PR_NS)
-    rels = ET.fromstring(parts[rels_name])
-    by_old = {old: new for old, new in mapping.items()}
     changed = 0
-    for r in rels:
-        if r.get("Type") != _SLIDE_RT:
+    for name, data in parts.items():
+        if not name.endswith(".rels") or "/_rels/" not in name:
             continue
-        old_target = posixpath.normpath(posixpath.join("ppt", r.get("Target")))
-        new_target = by_old.get(old_target)
-        if new_target:
-            new_rel_target = posixpath.relpath(new_target, "ppt")
-            if r.get("Target") != new_rel_target:
-                r.set("Target", new_rel_target)
+        base = name.rsplit("/_rels/", 1)[0]
+        rels = ET.fromstring(data)
+        dirty = False
+        for rel in rels:
+            if rel.get("Type") != _SLIDE_RT or rel.get("TargetMode") == "External":
+                continue
+            target = rel.get("Target")
+            old = posixpath.normpath(posixpath.join(base, target)).lstrip("/")
+            if old in mapping and mapping[old] != old:
+                rel.set("Target", posixpath.relpath(mapping[old], base))
+                dirty = True
                 changed += 1
-    parts[rels_name] = ET.tostring(rels, encoding="UTF-8", xml_declaration=True)
+        if dirty:
+            parts[name] = ET.tostring(rels, encoding="UTF-8", xml_declaration=True)
     return changed
 
 

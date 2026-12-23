@@ -1,12 +1,35 @@
 # group-meeting-pptx
 
-An Agent Skill for building formula-heavy research group meeting PowerPoint
-decks in a fixed institutional lab-update style.
+用四份手工组会汇报学习如何讲实验、推导公式、比较器件和安排连续页面。整个仓库就是一个技能目录，模板、去名范例、检索脚本和可编辑示例均随包提供。生成时只需提供本次材料，无须另找历史 PPT 或安装其他技能。
 
-This repository is a complete skill directory. It includes the prompt
-instructions, a clean bundled PowerPoint template, reference notes, and helper
-scripts for cloning template slides, rendering LaTeX math as PNG assets, cleaning
-PowerPoint OOXML, and rendering decks for visual QA.
+**[下载完整技能 ZIP](https://github.com/ckdfs/group-meeting-pptx/releases/latest/download/group-meeting-pptx.zip)** · [示例 PPTX](assets/examples/demo.pptx) · [选页说明](references/examples.md)
+
+![由内置脚本生成的六页示例](assets/examples/preview.png)
+
+## 安装后试用
+
+解压后将整个 `group-meeting-pptx` 文件夹放入客户端的技能目录。下列命令在解压后的技能目录运行，使用 Python 3.10 或更新版本。
+
+```sh
+python -m pip install -r requirements.txt
+python scripts/check_bundle.py
+python scripts/find_examples.py 频谱 --limit 2
+python scripts/find_examples.py --date 20260427 --pages 27-30 --details
+python scripts/example_build.py --output demo.pptx
+```
+
+用浏览器直接打开 `assets/examples/index.html`，按关键词、日期或页码检索，左右键查看连续页面。索引和图片均在本地。命令行脚本根据自己的位置查找资源，可以从任意工作目录调用。内置示例含两张原生图表、一张原生表格和四个已渲染公式。其他报告请用本次实验图和数据重新制作。
+
+| 任务 | 范例 | 可以借鉴的安排 |
+|---|---|---|
+| 辨认导频谱线 | 20251128 第 8–12 页 | 改变接入条件，引线标在对应谱线旁 |
+| 对比仿真条件 | 20251229 第 6–10 页 | 集中介绍设置，固定图位逐页比较 |
+| 排查电路噪声 | 20260327 第 3–8 页 | 沿用同一电路，依次计算、选型和复算 |
+| 比较多工作点实测 | 20260427 第 27–30 页 | 先看曲线，最后汇总精确读数 |
+
+四稿共 159 页，整理为 36 组内容范例。页面预览保留历史实验数据，已去除个人姓名，未打包原始汇报文件、嵌入对象或讲者备注。历史稿可能包含笔误和渲染重叠，不能作为新实验的证据。内置示例采用虚构数据。
+
+默认采用 4∶3 母版、32 pt 靠左的白色栏目标题、20 pt 正文标题与 14 pt 正文。需要旧版居中栏目标题时调用 `p.banner(title, profile="centered")`。建议安装 Microsoft YaHei（微软雅黑）。字体替换、Office 版本和模型选稿会影响最终显示，需实际渲染检查。
 
 ## What it does
 
@@ -111,7 +134,7 @@ In Claude Code, invoke it as:
 The skill's default workflow is documented in `SKILL.md`. The shortest version:
 
 1. Start from `assets/template.pptx`.
-2. Plan the deck using `references/workflow.md`.
+2. Select a sequence with `scripts/find_examples.py` and read `references/examples.md` and `references/workflow.md`.
 3. Render all formulas with `scripts/render_math_assets.py`.
 4. Build the deck by adapting `scripts/example_build.py`.
 5. Let `TemplateDeck.save()` run the PPTX cleaner.
@@ -138,15 +161,20 @@ use the directory containing `SKILL.md`.
 ├── agents/
 │   └── openai.yaml
 ├── assets/
-│   └── template.pptx
+│   ├── template.pptx
+│   └── examples/  (index.html, index.js, pages/, demo.pptx, equations/)
 ├── install.sh
 ├── requirements.txt
 ├── references/
+│   ├── examples.md
 │   ├── formulas.md
 │   ├── local-style.md
 │   ├── qa-checklist.md
 │   └── workflow.md
 └── scripts/
+    ├── check_bundle.py
+    ├── compare_style.py
+    ├── find_examples.py
     ├── deckbuilder.py
     ├── example_build.py
     ├── fix_shape_ids.py

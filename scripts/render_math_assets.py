@@ -56,6 +56,9 @@ class Formula:
 def require(tool: str) -> str:
     path = shutil.which(tool)
     if not path:
+        texbin_cand = Path("/Library/TeX/texbin") / tool
+        if texbin_cand.exists():
+            return str(texbin_cand)
         raise SystemExit(
             f"Required tool not found on PATH: {tool}. "
             f"Install a TeX distribution (TeX Live / MacTeX)."
@@ -121,6 +124,59 @@ def tex_source(formula: Formula) -> str:
     )
 
 
+def probe_tex_source(formula: Formula) -> str:
+    """Build a LaTeX page placing a solid 3pt rule on TeX y=0 beside the inline formula."""
+    leading = round(formula.font_size * 1.2, 1)
+    return (
+        "\\documentclass{article}\n"
+        "\\usepackage{mathtools}\n"
+        "\\usepackage{newtxtext}\n"
+        "\\usepackage{newtxmath}\n"
+        "\\usepackage{bm}\n"
+        "\\usepackage{xcolor}\n"
+        "\\pagestyle{empty}\n"
+        "\\begin{document}\n"
+        f"\\fontsize{{{formula.font_size}}}{{{leading}}}\\selectfont\n"
+        f"\\noindent\\rule[0pt]{{3pt}}{{{formula.font_size}pt}}\\hspace{{4pt}}{math_body(formula)}\n"
+        "\\end{document}\n"
+    )
+
+
+def _measure_baseline_depth_px(probe_png: Path, expected_h: int, fid: str) -> int:
+    """Measure exact pixel depth below TeX baseline (y=0) from tight dvipng probe output."""
+    from PIL import Image
+
+    with Image.open(probe_png) as image:
+        rgba = image.convert("RGBA")
+        w, h = rgba.size
+        alpha = rgba.getchannel("A")
+        px = alpha.load()
+
+    col_ink = [any(px[x, y] > 0 for y in range(h)) for x in range(w)]
+    try:
+        x0 = col_ink.index(True)
+    except ValueError as exc:
+        raise RuntimeError(f"Empty baseline probe alpha mask for {fid}: {probe_png}") from exc
+    try:
+        gap_x = col_ink.index(False, x0)
+    except ValueError as exc:
+        raise RuntimeError(f"Missing column gap after baseline rule for {fid}: {probe_png}") from exc
+
+    rule_ys = [y for y in range(h) if any(px[x, y] > 0 for x in range(x0, gap_x))]
+    f_ys = [y for y in range(h) if any(px[x, y] > 0 for x in range(gap_x, w))]
+    if not rule_ys or not f_ys:
+        raise RuntimeError(f"Failed locating rule or formula pixels in {probe_png} for {fid}")
+
+    base_y = max(rule_ys)
+    f_top, f_bot = min(f_ys), max(f_ys)
+    probe_h = f_bot - f_top + 1
+    if abs(probe_h - expected_h) > 2:
+        raise RuntimeError(
+            f"Baseline probe height mismatch for {fid}: probe={probe_h}px vs tight={expected_h}px"
+        )
+    return int(f_bot - base_y)
+
+
 def run(cmd: list[str], cwd: Path) -> None:
     result = subprocess.run(cmd, cwd=cwd, text=True,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -146,19 +202,29 @@ def render(formula: Formula, out_dir: Path, dpi: int) -> dict:
     png_path = out_dir / f"{formula.id}.png"
     source = tex_source(formula)
     (out_dir / f"{formula.id}.tex").write_text(source, encoding="utf-8")
-    with tempfile.TemporaryDirectory(prefix=f"math-{formula.id}-") as tmp_name:
+    with tempfile.TemporaryDirectory(prefix=f".math-{formula.id}-", dir=out_dir) as tmp_name:
         tmp = Path(tmp_name)
         (tmp / f"{formula.id}.tex").write_text(source, encoding="utf-8")
         run([latex, "-interaction=nonstopmode", "-halt-on-error",
              f"{formula.id}.tex"], cwd=tmp)
         run([dvipng, "-D", str(dpi), "-T", "tight", "-bg", "Transparent",
              "-o", str(png_path), f"{formula.id}.dvi"], cwd=tmp)
-    record = {
-        "id": formula.id, "latex": formula.latex, "mode": formula.mode,
-        "slide": formula.slide, "usage": formula.usage,
-        "png": png_path.name, "dpi": dpi,
-    }
-    record.update(png_size(png_path))
+        record = {
+            "id": formula.id, "latex": formula.latex, "mode": formula.mode,
+            "slide": formula.slide, "usage": formula.usage,
+            "png": png_path.name, "dpi": dpi,
+        }
+        record.update(png_size(png_path))
+        if formula.mode == "inline":
+            if record.get("height_px") is None:
+                raise RuntimeError(f"Missing height_px for rendered inline formula {formula.id}")
+            (tmp / "probe.tex").write_text(probe_tex_source(formula), encoding="utf-8")
+            run([latex, "-interaction=nonstopmode", "-halt-on-error", "probe.tex"], cwd=tmp)
+            run([dvipng, "-D", str(dpi), "-T", "tight", "-bg", "Transparent",
+                 "-o", "probe.png", "probe.dvi"], cwd=tmp)
+            depth_px = _measure_baseline_depth_px(tmp / "probe.png", int(record["height_px"]), formula.id)
+            record["baseline_depth_px"] = depth_px
+            record["baseline_depth_in"] = round(depth_px / float(dpi), 5)
     return record
 
 
