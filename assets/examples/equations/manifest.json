@@ -4,7 +4,7 @@
   "formulas": [
     {
       "id": "range",
-      "latex": "R=V_{\\max}-V_{\\min}",
+      "latex": "R=V_{\\mathrm{max}}-V_{\\mathrm{min}}",
       "mode": "display",
       "slide": null,
       "usage": null,

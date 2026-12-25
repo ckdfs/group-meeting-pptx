@@ -376,9 +376,9 @@ def main() -> None:
     deck = TemplateDeck(TEMPLATE, work_path=args.output)
     eq = Path(__file__).resolve().parents[1] / "assets" / "examples" / "equations"
     cover = deck.duplicate(COVER)
-    fill_textframe(cover.shapes[1].text_frame, [
-        {"text": "演示稿 · 模拟数据", "size": 18},
-    ])
+    from meeting_ends import meeting_end
+    presenter, date = "示例同学", "2025.01.01"
+    meeting_end(cover, presenter, date)
     toc = deck.duplicate(TOC)
     fill_textframe(toc.shapes[0].text_frame, [
         H("汇报内容："),
@@ -445,7 +445,7 @@ def main() -> None:
     for fid in ("before", "after", "ratio"):
         p.formula(fid)
     end = deck.duplicate(CLOSING)
-    fill_textframe(end.shapes[1].text_frame, [{"text": "演示稿 · 模拟数据", "size": 16}])
+    meeting_end(end, presenter, date, closing=True)
     deck.keep_only_new()
     deck.save()
     print(f"Saved {args.output} ({len(deck.slides)} slides)")

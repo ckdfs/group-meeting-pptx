@@ -4,6 +4,24 @@
 
 Run this after building the deck.
 
+## 标题连读检查
+
+- [ ] 按页码连读主标题和小标题，主标题设问占内容页不超过 10%，相邻页不连续设问，同页至多一处问句标题。检查 scripts/check_layout.py 统计，人工补查无问号的设问、图形内标题及非标准字号。
+- [ ] 同一问题只在第一次引入时允许设问。同一问题跨页时是否保留同一短标题和编号？逐页不同的操作、观察、结论或待做实验写在正文或图中。删去标题中过长的限定语，检查小标题有没有重复主标题。正文没有把同一问题换个说法反复发问。
+
+## 研究内容验收
+
+按照[研究过程](research-process.md)独立试讲，不依赖备注补充研究动机。逐项检查适用内容。
+
+- [ ] 首次提出问题时交代原设置、需求或异常与预期的差别。
+- [ ] 前一项实验的结果能够解释下一项实验的目的。每张图都有要读的位置和支持的判断。
+- [ ] 故障经过、失败尝试、定位证据、修复及复测可以复述。程序片段与真实版本一致。
+- [ ] 异常数据能追溯到原始记录、检查方法和复查结果。区分随机波动和固定偏差。
+- [ ] 参数选择有收益和代价的比较，注明同时改变的条件及实验范围。
+- [ ] 理论来自尚未解决的问题，明确假设、计算步骤、数值来源及适用条件。
+- [ ] 区分实测、估算、原因推测与研究计划。未把实验时序当作因果证据。
+- [ ] 删除无关页面和重复解释。记录试讲时补充的依据和调整的页序，再复查改动页。
+
 ## Render
 
 - `python scripts/qa_render.py <new-deck.pptx>` — produces a PDF, per-page
@@ -81,7 +99,7 @@ master — fix the build script, do not patch the output.
 - Across each experiment sequence, conditions, method and results are recoverable.
 - Each algorithm section connects measurement, model, and control action.
 - Every component-selection slide states the requirement and the chosen part.
-- Backup slides follow the closing slide.
+- 备查页置于末页致谢之前。独立运行 check_layout.py 检查首尾页，确认封面日期和姓名起点一致。
 - Borrowed figures, datasheet values, and paper results carry an on-slide source.
 
 ## File
@@ -150,3 +168,16 @@ After `fix_shape_ids.py`, confirm the fix is real and lossless:
 If a deck STILL triggers a repair prompt after all this, get ground truth:
 open it in PowerPoint → Repair → Save As a new file → diff its slide XML and
 relationships against the original to see exactly what PowerPoint changed.
+
+## 脱离备注试读
+
+把同一问题的连续几页正文连起来读一遍，暂时不看备注，也不靠临场补充。对照原讨论和试讲稿，找出被删掉的关键例子或推理。若需要口头补一句“之所以想到这个方法，是因为……”，把这句话的实质内容补到第一次用到它的地方，再试读。
+
+- 新课题第一次出现算法或公式之前，听众能否用自己的话说清原来的做法、希望改变什么、为什么值得尝试？最后能否说出希望导师一起判断的问题？
+- 如果只剩标题、术语和操作清单，在最先读不通的地方恢复具体动作与原因。跨页跳跃时补上引出下一步的观察或疑问。缺少事实依据时明确写成待验证的问题，避免补造因果关系。
+
+- 只读连续页面，能否回答为什么做这一步，什么观察引出了下一步？是否加入用户从未提出的应用条件？
+- 从正文和图中任选一个结果，能否复述测量过程并算出该值？每个统计量的对象、范围、参考值是否明确？
+- 按论文定义检查每组信号有无和测量位置。遮住解说文字，能否指出激励对应的谱线、放大区域在全图中的位置、选段时间与量纲？
+- 结论是否回答原问题，有没有混用参数组合与单因素作用、仿真设定与实测指标？删除重复限定和无关图表。
+- 逐页检查字号、强调色、标题实际段后间距、日期和中文标点。将删改同步到目录、交叉引用、图例和备注。检查修订页及其前后页，再复查全稿。

@@ -27,6 +27,10 @@ page.text([H("偏压测量"), S("1. 测量条件"),
 
 在正文段落已有一个样式 run 时调用 editable.rich_paragraph(p, markup)。可用 native_math.display(preview_picture, tex, size=14) 注册独立式，native_math.cell_math(table_shape, row, col, tex, size=11) 写入公式单元格。保存必须用 TemplateDeck.save，避免直接调用 prs.save 跳过编译。未支持的独立式会警告并保留图片。行内和单元格不支持的语法会报错，等价改写或分离为独立式。复杂行内式若无法提供可读兼容文本，应独立成行。保留 TeX 源并说明实际降级项。
 
+## 下标和函数
+
+表示最小值或最大值的文字下标写成 `V_{d,\mathrm{min}}`、`m_{\mathrm{min}}`、`V_{\mathrm{max}}`。求最小值时才使用带操作对象的 `\min(x,y)`。裸写 `\min` 可能生成没有参数的 Office Math 函数，PowerPoint 会显示空框。运行 `scripts/native_math.py` 定位空参数所在页，核对语义后修改源式，保留真正的求极值运算。
+
 ## 验收
 
 1. 运行 python scripts/native_math.py 报告.pptx，按 inline、display、cell 核对。兼容分支与原生分支只显示其中一个，不重复计数。

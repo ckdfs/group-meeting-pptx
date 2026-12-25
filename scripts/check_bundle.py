@@ -80,14 +80,35 @@ def main():
         require(img.resolve().is_relative_to(EXAMPLES), "image outside the bundle")
         with Image.open(img) as im:
             im.verify()
-    check_deck(ROOT / "assets/template.pptx")
-    check_deck(EXAMPLES / "demo.pptx")
+    def check_columns(deck):
+        boxes = {shape.name:shape for shape in deck.slides[0].shapes}
+        for pair in (("组会日期标签","组会姓名标签"), ("组会日期","组会姓名")):
+            first, second = (boxes[key] for key in pair)
+            require(first.left == second.left, "封面同列起点不一致")
+            for shape in (first, second):
+                require(shape.text_frame.paragraphs[0].alignment == PP_ALIGN.LEFT, "封面未左对齐")
+    check_columns(check_deck(ROOT / "assets/template.pptx"))
+    check_columns(check_deck(EXAMPLES / "demo.pptx"))
+    from meeting_ends import check_meeting_ends
+    check_meeting_ends(check_deck(EXAMPLES / "demo.pptx"))
     with tempfile.TemporaryDirectory(prefix="demo test ", dir=Path.cwd()) as tmp:
         for script, args in [("find_examples", ["频谱", "--limit", "1"]),
                              ("example_build", ["--output", "demo.pptx"])]:
             subprocess.run([sys.executable, str(ROOT / "scripts" / (script+".py")), *args],
                            cwd=tmp, check=True, stdout=subprocess.DEVNULL)
         deck = check_deck(Path(tmp) / "demo.pptx")
+        check_meeting_ends(deck)
+        check_columns(deck)
+        name_box = next(s for s in deck.slides[0].shapes if s.name=="组会姓名")
+        x = name_box.left
+        name_box.left += 12700
+        try:
+            check_meeting_ends(deck)
+        except ValueError:
+            pass
+        else:
+            raise ValueError("姓名错位未被检出")
+        name_box.left = x
         require(len(deck.slides) == 6, "incorrect slide count")
         for i in (2, 3, 4):
             slide = deck.slides[i]
@@ -122,7 +143,17 @@ def main():
                 continue
             raise ValueError("uncontrolled paragraph gap")
         set_body_spacing(paragraph)
-        from native_math import cell_math, zone
+        from native_math import cell_math, zone, check_function_args
+        check_function_args(zone(r"V_{d,\mathrm{min}}",1400,True),1)
+        check_function_args(zone(r"\min(x,y)",1400,True),1)
+        from native_math import M
+        empty = ET.fromstring(f'<m:func xmlns:m="{M}"><m:fName><m:r><m:t>min</m:t></m:r></m:fName><m:e/></m:func>')
+        try:
+            check_function_args(empty,1)
+        except ValueError as exc:
+            require("min" in str(exc), "missing function name")
+        else:
+            raise ValueError("empty Office Math argument accepted")
         from deckbuilder import add_table
         table=add_table(sample.slide,[["term","value"],["A",""]],1,4,5,1)
         cell_math(table,1,1,r"\partial y_1/\partial V_I")

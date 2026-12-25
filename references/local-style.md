@@ -64,8 +64,7 @@ content paragraph starting at the same x-position.
 
 ## Slide types and how to fill them
 
-- **Cover**: report title (组会汇报 or the topic), date, presenter. Duplicate the
-  template cover; edit the date/presenter box.
+- **Cover**: 固定为“组会汇报”，时间在上、姓名在下，值列左对齐。按 SKILL.md 调用 meeting_end。
 - **Table of contents (汇报内容)**: a short numbered list of the workstreams this
   report covers. Keep only the first line 「汇报内容：」 at 20 pt bold; every
   numbered item after it is 14 pt body text, regular weight, aligned to the same
@@ -78,9 +77,9 @@ content paragraph starting at the same x-position.
   more specific phrase. Do not repeat the banner text as the heading. In the
   reference, the banner 「MZM间歇采样切换偏压控制」 sits above headings
   「原理推导」, 「实验准备」, 「实验结果」 on consecutive slides.
-- **Closing**: 谢谢！ plus presenter. Duplicate the template closing as-is.
+- **Closing**: 固定为“谢谢！”及汇报人，按 SKILL.md 调用 meeting_end，放在全稿最后。
 - **Backup slides**: dense derivations, device selection, circuit/noise analysis,
-  full tables — placed after the closing slide.
+  full tables — placed before the closing slide.
 
 ## Evidence and spacing
 

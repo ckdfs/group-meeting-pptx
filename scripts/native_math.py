@@ -123,6 +123,18 @@ def resolved_deck(path, native=True):
             parent.remove(wrapper)
     return deck
 
+def check_function_args(obj, page):
+    """Detect empty Office Math function slots hidden by fallback previews."""
+    for func in obj.iter(f"{{{M}}}func"):
+        label = func.find("m:fName", NS)
+        name = "".join(label.itertext()).strip() if label is not None else "?"
+        arg = func.find("m:e", NS)
+        if arg is None or not "".join(arg.itertext()).strip("\u200b\u2061 \t\n\r"):
+            hint = (r" Use \mathrm{" + name + "} for a subscript label."
+                    if name in ("min", "max") else "")
+            raise ValueError(f"Slide {page}: empty Office Math argument for {name}." + hint)
+
+
 def inspect_math(path):
     """Count math zones in their actual host and validate choice/fallback pairs."""
     from collections import Counter
@@ -135,6 +147,7 @@ def inspect_math(path):
             elif obj.find("m:oMath",NS) is None:raise ValueError(f"Missing OMML on slide {page}")
             elif obj.xpath("ancestor::a:tc",namespaces=NS):kind="cell"
             else:kind="inline"
+            check_function_args(obj, page)
             result[kind]+=1
     resolved_deck(path,False)
     return dict(result)

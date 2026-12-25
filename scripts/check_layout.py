@@ -4,7 +4,46 @@ from native_math import resolved_deck as Presentation
 from pptx.enum.text import PP_ALIGN
 from pptx.enum.shapes import MSO_SHAPE_TYPE as Kind
 
+def question_review(deck):
+    """Count template headings once per visible paragraph, excluding cover, TOC and closing."""
+    count, main, sub, issues = 0, [], [], []
+    previous = None
+    for page, slide in enumerate(deck.slides, 1):
+        if page in (1, len(deck.slides)):
+            continue
+        headings = []
+        for shape in slide.shapes:
+            if not shape.has_text_frame or shape.top < .1 * deck.slide_height:
+                continue
+            for p in shape.text_frame.paragraphs:
+                if not p.runs or not p.text.strip():
+                    continue
+                font = p.runs[0].font
+                size = font.size.pt if font.size else None
+                if size == 20 or (size == 14 and font.bold):
+                    headings.append((size, p.text.strip()))
+        if any(size == 20 and text.rstrip("：:") in ("汇报内容", "目录", "汇报提纲")
+               for size, text in headings):
+            continue
+        count += 1
+        questions = [(size, text) for size, text in headings if "？" in text or "?" in text]
+        if not questions:
+            continue
+        for size, text in questions:
+            (main if size == 20 else sub).append(page)
+        if len(questions) > 1 or sum(t.count("？") + t.count("?") for _, t in questions) > 1:
+            issues.append((page, "同页标题多次设问，请改用陈述式标题。"))
+        if previous == page - 1:
+            issues.append((page, f"第 {previous}、{page} 页标题连续设问。"))
+        previous = page
+    if len(main) > count // 10:
+        issues.append(("全稿", f"问句主标题超过 10%，最多 {count // 10} 个。"))
+    summary = f"内容页 {count}，问句主标题 {len(main)} 个 {main}，问句小标题 {len(sub)} 个 {sub}"
+    return summary, issues
+
+
 def review(deck):
+    yield from question_review(deck)[1]
     for page, slide in enumerate(deck.slides, 1):
         seen=[]
         for shape in slide.shapes:
@@ -13,6 +52,8 @@ def review(deck):
                 for p in shape.text_frame.paragraphs:
                     if not p.text.strip() or not p.runs or not p.runs[0].font.size:
                         continue
+                    if p.runs[0].font.size.pt == 20 and p.alignment != PP_ALIGN.CENTER and p.space_after != 9*12700:
+                        yield page, f"核对 20 磅标题段后间距，默认 9 磅。{p.text[:16]}"
                     if p.runs[0].font.size.pt != 14 or p.alignment == PP_ALIGN.CENTER:
                         continue
                     before, after = p.space_before, p.space_after
@@ -54,5 +95,9 @@ def review(deck):
 
 if __name__ == "__main__":
     for path in sys.argv[1:]:
-        for n, msg in review(Presentation(path)):
+        from meeting_ends import check_meeting_ends
+        deck = Presentation(path)
+        check_meeting_ends(deck)
+        print(path, question_review(deck)[0])
+        for n, msg in review(deck):
             print(path, n, msg)

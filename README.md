@@ -1,5 +1,7 @@
 # group-meeting-pptx
 
+同一研究问题跨页时沿用简短标题，实验条件和结论放在正文或图中。封面右下角分为两列，标签左对齐，日期和姓名左对齐。交付前用 `scripts/check_layout.py` 检查首尾页、标题问句和版式。
+
 连续正文按逻辑分段并自动换行，默认 1.5 倍行距、段前 0 磅、段后 6 磅。空间不足时先局部缩小段后间距，再调整行距。[行内变量和上下标](references/formulas.md)随句子一起编辑。独立推导式、行内数学表达式和单元格公式均支持原生 Office Math。编译器随包提供，保留 LaTeX 源和兼容预览。运行 `python scripts/native_math.py 报告.pptx` 可统计原生公式。
 
 新图采用[论文绘图规范](references/figures.md)，运行 `scripts/plot_style.py` 可生成样图。单图保持原比例居中。先判断是否需要查表，确需表格才按内容计算列宽。交付前运行 `python scripts/check_layout.py 报告.pptx`，逐页核查过宽图表和图片变形。

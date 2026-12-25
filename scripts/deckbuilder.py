@@ -266,7 +266,11 @@ def fill_textframe(text_frame, items):
         font = run.font
         if it.get("size") is not None:
             font.size = Pt(it["size"])
-        if it.get("size") == 14 or "line_spacing" in it or "after_pt" in it:
+        if it.get("size") == 20:
+            para.space_after = Pt(it.get("after_pt", 9))
+            if "line_spacing" in it:
+                para.line_spacing = it["line_spacing"]
+        elif it.get("size") == 14 or "line_spacing" in it or "after_pt" in it:
             set_body_spacing(para, it.get("line_spacing", BODY_LINE_SPACING), after_pt=it.get("after_pt"))
         if it.get("bold") is not None:
             font.bold = bool(it["bold"])
